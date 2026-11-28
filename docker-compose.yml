@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: whatsapp_business_portal
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://wa_user:wa_password@postgres:5432/wa_portal?schema=public
+      - JWT_SECRET=change-this-to-a-secure-secret-in-production
+      - JWT_REFRESH_SECRET=change-this-to-a-secure-refresh-secret
+      - ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - META_API_VERSION=v21.0
+      - WEBHOOK_VERIFY_TOKEN=wa_portal_webhook_verify_token
+      - REDIS_URL=redis://redis:6379
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+    depends_on:
+      - postgres
+      - redis
+    restart: always
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: whatsapp_postgres
+    environment:
+      - POSTGRES_USER=wa_user
+      - POSTGRES_PASSWORD=wa_password
+      - POSTGRES_DB=wa_portal
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    container_name: whatsapp_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+
+volumes:
+  postgres_data:
+  redis_data:
+

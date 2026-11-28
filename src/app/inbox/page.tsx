@@ -1,0 +1,789 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { Header } from "@/components/layout/Header";
+import { usePortalUser } from "@/lib/client-session";
+import {
+  MessageSquare,
+  Send,
+  AlertCircle,
+  User,
+  CheckCheck,
+  Sparkles,
+  RefreshCw,
+  FileText,
+  Paperclip,
+  Forward,
+  Trash2,
+  Smile,
+  X,
+  ChevronDown,
+  Reply,
+  Pencil,
+  Bell,
+} from "lucide-react";
+import {
+  playNotificationSound,
+  requestNotificationPermission,
+  showBrowserNotification,
+} from "@/lib/notifications/push-sound";
+
+const QUICK_EMOJIS = ["👍", "❤️", "😂", "🔥", "✅"];
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      const idx = result.indexOf(",");
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function InboxPage() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const lastConvTimestampRef = useRef<string>("");
+
+  const { user } = usePortalUser();
+  const [conversations, setConversations] = useState<any[]>([]);
+  const [activeConv, setActiveConv] = useState<any>(null);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [inputText, setInputText] = useState("");
+  const [attachedFile, setAttachedFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [simulating, setSimulating] = useState(false);
+  const [chatAlert, setChatAlert] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  // Bubble dropdown, react, reply, edit, forward state
+  const [openMenuMsgId, setOpenMenuMsgId] = useState<string | null>(null);
+  const [reactionPickerMsgId, setReactionPickerMsgId] = useState<string | null>(null);
+  const [replyToMsg, setReplyToMsg] = useState<any>(null);
+  const [editingMsg, setEditingMsg] = useState<any>(null);
+  const [editText, setEditText] = useState("");
+  const [showStickerTray, setShowStickerTray] = useState(false);
+  const [forwardMsg, setForwardMsg] = useState<any>(null);
+  const [forwardTargetId, setForwardTargetId] = useState("");
+  const [forwarding, setForwarding] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPushEnabled(Notification.permission === "granted");
+    }
+  }, []);
+
+  const handleEnablePush = async () => {
+    const perm = await requestNotificationPermission();
+    setPushEnabled(perm === "granted");
+    playNotificationSound("inbound");
+  };
+
+  const loadConversations = async (autoSelectFirst = false) => {
+    try {
+      const res = await fetch("/api/conversations");
+      const data = await res.json();
+      const list = data.conversations || [];
+      if (list.length > 0) {
+        const latest = list[0];
+        const latestTs = `${latest.id}:${latest.lastInboundAt || latest.lastMessageAt}`;
+        if (lastConvTimestampRef.current && latestTs !== lastConvTimestampRef.current && latest.unreadCount > 0) {
+          playNotificationSound("inbound");
+          showBrowserNotification(`Telegram: ${latest.contactName}`, latest.lastMessage || "New message");
+        }
+        lastConvTimestampRef.current = latestTs;
+      }
+      setConversations(list);
+      if (autoSelectFirst && list.length > 0 && !activeConv) {
+        selectConversation(list[0]);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const selectConversation = async (conv: any) => {
+    setActiveConv(conv);
+    const res = await fetch(`/api/conversations/${conv.id}/messages`);
+    const data = await res.json();
+    setMessages(data.messages || []);
+    if (data.conversation) {
+      setActiveConv(data.conversation);
+    }
+  };
+
+  // Real-time auto-refresh every 2.5s
+  useEffect(() => {
+    if (!user) return;
+    loadConversations(false);
+    const interval = setInterval(() => {
+      loadConversations(false);
+      if (activeConv?.id) {
+        fetch(`/api/conversations/${activeConv.id}/messages`)
+          .then((r) => r.json())
+          .then((d) => {
+            if (d.messages) setMessages(d.messages);
+          })
+          .catch(() => {});
+      }
+    }, 2500);
+    return () => clearInterval(interval);
+  }, [user, activeConv?.id]);
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if ((!inputText.trim() && !attachedFile) || !activeConv || sending) return;
+
+    setSending(true);
+    setChatAlert(null);
+    try {
+      let fileBase64: string | undefined;
+      let fileName: string | undefined;
+      let mimeType: string | undefined;
+
+      if (attachedFile) {
+        fileBase64 = await fileToBase64(attachedFile);
+        fileName = attachedFile.name;
+        mimeType = attachedFile.type || "application/octet-stream";
+      }
+
+      const res = await fetch("/api/telegram/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contactId: activeConv.contactId,
+          type: attachedFile ? "DOCUMENT" : "TEXT",
+          text: inputText,
+          fileBase64,
+          fileName,
+          mimeType,
+          replyToMessageId: replyToMsg?.telegramMessageId || undefined,
+          replyToBody: replyToMsg?.body || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || (data.sendResult && !data.sendResult.success)) {
+        const errorMsg = data.sendResult?.errorReason || data.error || "Failed to send Telegram message";
+        setChatAlert({ type: "error", message: errorMsg });
+      } else {
+        setChatAlert({ type: "success", message: "Delivered via Telegram!" });
+        playNotificationSound("outbound");
+        setInputText("");
+        setAttachedFile(null);
+        setReplyToMsg(null);
+        await selectConversation(activeConv);
+        await loadConversations();
+        setTimeout(() => setChatAlert(null), 2500);
+      }
+    } catch (err: any) {
+      setChatAlert({ type: "error", message: err.message });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleReact = async (messageId: string, emoji: string) => {
+    setReactionPickerMsgId(null);
+    setOpenMenuMsgId(null);
+    const res = await fetch("/api/telegram/messages/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "react", messageId, emoji }),
+    });
+    if (res.ok && activeConv) {
+      await selectConversation(activeConv);
+    }
+  };
+
+  const handleDelete = async (messageId: string) => {
+    setOpenMenuMsgId(null);
+    const res = await fetch("/api/telegram/messages/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete", messageId }),
+    });
+    if (res.ok && activeConv) {
+      await selectConversation(activeConv);
+      await loadConversations();
+    }
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMsg || !editText.trim()) return;
+    const res = await fetch("/api/telegram/messages/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "edit", messageId: editingMsg.id, newText: editText }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setChatAlert({ type: "error", message: data.error || "Edit failed" });
+    } else {
+      setEditingMsg(null);
+      setEditText("");
+      if (activeConv) await selectConversation(activeConv);
+    }
+  };
+
+  const handleForwardSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!forwardMsg || !forwardTargetId) return;
+    setForwarding(true);
+    try {
+      const res = await fetch("/api/telegram/messages/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "forward",
+          messageId: forwardMsg.id,
+          targetContactId: forwardTargetId,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setChatAlert({ type: "error", message: data.error || "Forward failed" });
+      } else {
+        setChatAlert({ type: "success", message: "Message forwarded!" });
+        setForwardMsg(null);
+        setForwardTargetId("");
+        await loadConversations();
+      }
+    } finally {
+      setForwarding(false);
+    }
+  };
+
+  const handleSimulateInbound = async () => {
+    if (!activeConv || simulating) return;
+    setSimulating(true);
+    try {
+      const sampleReplies = ["/start", "Can you send me the latest resume PDF?", "Thanks! Looks good.", "/help"];
+      const randomReply = sampleReplies[Math.floor(Math.random() * sampleReplies.length)];
+      await fetch(`/api/conversations/${activeConv.id}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: randomReply }),
+      });
+      await selectConversation(activeConv);
+      await loadConversations();
+    } finally {
+      setSimulating(false);
+    }
+  };
+
+  const telegramRecipients = conversations.filter((c) => c.telegramChatId || !String(c.contactPhone || "").startsWith("+"));
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
+      <Sidebar user={user} />
+
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0 h-screen">
+        <Header user={user} />
+
+        <div className="flex-1 flex overflow-hidden">
+          {/* Conversation List */}
+          <div className="w-80 md:w-96 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col">
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <h2 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                  Telegram Shared Inbox
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded-full">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Live
+                  </span>
+                </h2>
+                <p className="text-[11px] text-slate-400">Auto-syncing incoming messages</p>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleEnablePush}
+                  title={pushEnabled ? "Desktop push alerts enabled" : "Enable desktop push & sound alerts"}
+                  className={`p-1.5 rounded-lg transition-colors ${
+                    pushEnabled
+                      ? "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40"
+                      : "text-slate-400 hover:text-sky-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <Bell className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => loadConversations()}
+                  title="Refresh list"
+                  className="p-1.5 text-slate-400 hover:text-sky-600 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
+              {loading ? (
+                <div className="p-6 text-xs text-slate-500">Loading conversations...</div>
+              ) : conversations.length === 0 ? (
+                <div className="p-6 text-xs text-slate-500">
+                  No conversations yet. Send /start to your bot in Telegram — it will appear here automatically.
+                </div>
+              ) : (
+                conversations.map((c) => {
+                  const active = activeConv?.id === c.id;
+                  const isTg = Boolean(c.telegramChatId) || !String(c.contactPhone || "").startsWith("+");
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => selectConversation(c)}
+                      className={`w-full p-4 text-left transition-colors flex items-start gap-3 ${
+                        active ? "bg-sky-50/70 dark:bg-sky-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                      }`}
+                    >
+                      <div className="w-10 h-10 rounded-full bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                        {c.contactName?.[0] || "T"}
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex justify-between items-baseline mb-1">
+                          <span className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                            {c.contactName}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(c.lastMessageAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 truncate mb-1.5">{c.lastMessage || "No messages"}</p>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                              isTg
+                                ? "bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300"
+                                : "bg-amber-50 dark:bg-amber-950 text-amber-700 dark:text-amber-300"
+                            }`}
+                          >
+                            {isTg ? "Telegram" : "Legacy Phone"}
+                          </span>
+                          {c.unreadCount > 0 && (
+                            <span className="w-4 h-4 rounded-full bg-sky-600 text-white text-[10px] font-bold flex items-center justify-center">
+                              {c.unreadCount}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Chat Window */}
+          {activeConv ? (
+            <div className="flex-1 flex flex-col bg-slate-100 dark:bg-slate-950">
+              <div className="p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-sm">
+                    <User className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">
+                      {activeConv.contact?.name || activeConv.contactName}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 font-mono">
+                      Chat ID: {activeConv.contact?.telegramChatId || activeConv.contact?.phoneNumber || activeConv.contactPhone}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleSimulateInbound}
+                    disabled={simulating}
+                    className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+                    {simulating ? "Simulating..." : "Simulate Inbound"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setActiveConv(null);
+                      setMessages([]);
+                      setReplyToMsg(null);
+                      setEditingMsg(null);
+                    }}
+                    title="Close chat"
+                    className="p-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-500 hover:text-rose-600 rounded-lg transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {chatAlert && (
+                <div
+                  className={`mx-4 mt-3 p-2.5 rounded-xl text-xs font-medium flex items-center gap-2 ${
+                    chatAlert.type === "success"
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      : "bg-rose-50 text-rose-700 border border-rose-200"
+                  }`}
+                >
+                  <AlertCircle className="w-4 h-4" />
+                  <span>{chatAlert.message}</span>
+                </div>
+              )}
+
+              {!activeConv.contact?.telegramChatId &&
+                (activeConv.contact?.phoneNumber || activeConv.contactPhone || "").startsWith("+") && (
+                  <div className="mx-4 mt-3 p-2.5 rounded-xl text-xs bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    <span>
+                      Legacy demo phone contact ({activeConv.contact?.phoneNumber || activeConv.contactPhone}). Send{" "}
+                      <code>/start</code> to your bot in Telegram — it will appear here automatically.
+                    </span>
+                  </div>
+                )}
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-3">
+                {messages.map((m) => {
+                  const isOut = m.direction === "OUTBOUND";
+                  let reactions: string[] = [];
+                  try {
+                    reactions = JSON.parse(m.reactionsJson || "[]");
+                  } catch {
+                    reactions = [];
+                  }
+                  const menuOpen = openMenuMsgId === m.id;
+
+                  return (
+                    <div key={m.id} className={`flex flex-col ${isOut ? "items-end" : "items-start"}`}>
+                      <div className="relative max-w-lg">
+                        <div
+                          className={`relative rounded-2xl px-4 py-2.5 pr-8 text-sm shadow-sm ${
+                            isOut
+                              ? "bg-sky-600 text-white rounded-br-sm"
+                              : "bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-bl-sm"
+                          }`}
+                        >
+                          {/* Top-Right Dropdown Chevron */}
+                          <button
+                            type="button"
+                            onClick={() => setOpenMenuMsgId(menuOpen ? null : m.id)}
+                            className={`absolute top-2 right-2 p-0.5 rounded-md transition-colors ${
+                              isOut
+                                ? "text-sky-100 hover:bg-sky-500"
+                                : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            }`}
+                            title="Message options"
+                          >
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </button>
+
+                          {m.replyToBody && (
+                            <div
+                              className={`mb-1.5 px-2.5 py-1.5 rounded-lg border-l-2 text-[11px] truncate ${
+                                isOut
+                                  ? "bg-sky-700/60 border-white/70 text-sky-100"
+                                  : "bg-slate-100 dark:bg-slate-800 border-sky-500 text-slate-600 dark:text-slate-300"
+                              }`}
+                            >
+                              {m.replyToBody}
+                            </div>
+                          )}
+
+                          {m.fileName && (
+                            <div className="flex items-center gap-1.5 text-xs font-semibold mb-1 opacity-90">
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>{m.fileName}</span>
+                            </div>
+                          )}
+
+                          {editingMsg?.id === m.id ? (
+                            <form onSubmit={handleSaveEdit} className="space-y-2 mt-1">
+                              <input
+                                type="text"
+                                value={editText}
+                                onChange={(e) => setEditText(e.target.value)}
+                                className="w-full px-2.5 py-1 rounded-lg bg-white text-slate-900 text-xs outline-none"
+                                autoFocus
+                              />
+                              <div className="flex gap-1.5 justify-end text-[11px]">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingMsg(null)}
+                                  className="px-2 py-0.5 rounded bg-sky-700 text-white"
+                                >
+                                  Cancel
+                                </button>
+                                <button type="submit" className="px-2 py-0.5 rounded bg-white text-sky-700 font-semibold">
+                                  Save
+                                </button>
+                              </div>
+                            </form>
+                          ) : (
+                            <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                          )}
+
+                          <div className="flex items-center justify-end gap-1 mt-1 text-[10px] opacity-75">
+                            <span>
+                              {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                            </span>
+                            {isOut && <CheckCheck className="w-3 h-3" />}
+                          </div>
+                        </div>
+
+                        {/* Top-Right Dropdown Menu */}
+                        {menuOpen && (
+                          <div
+                            className={`absolute top-8 ${
+                              isOut ? "right-0" : "right-0"
+                            } z-30 w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1 text-xs text-slate-700 dark:text-slate-200`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyToMsg(m);
+                                setOpenMenuMsgId(null);
+                              }}
+                              className="w-full px-3 py-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                            >
+                              <Reply className="w-3.5 h-3.5 text-sky-500" /> Reply
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReactionPickerMsgId(reactionPickerMsgId === m.id ? null : m.id);
+                                setOpenMenuMsgId(null);
+                              }}
+                              className="w-full px-3 py-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                            >
+                              <Smile className="w-3.5 h-3.5 text-amber-500" /> React
+                            </button>
+
+                            {isOut ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMsg(m);
+                                  setEditText(m.body);
+                                  setOpenMenuMsgId(null);
+                                }}
+                                className="w-full px-3 py-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                              >
+                                <Pencil className="w-3.5 h-3.5 text-emerald-500" /> Edit
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setForwardMsg(m);
+                                  setOpenMenuMsgId(null);
+                                }}
+                                className="w-full px-3 py-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-2"
+                              >
+                                <Forward className="w-3.5 h-3.5 text-sky-500" /> Forward
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(m.id)}
+                              className="w-full px-3 py-1.5 text-left hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 flex items-center gap-2"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      {reactionPickerMsgId === m.id && (
+                        <div className="mt-1 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-2 py-1 shadow-md">
+                          {QUICK_EMOJIS.map((em) => (
+                            <button
+                              key={em}
+                              type="button"
+                              onClick={() => handleReact(m.id, em)}
+                              className="hover:scale-125 transition-transform text-sm px-1"
+                            >
+                              {em}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {reactions.length > 0 && (
+                        <div className="mt-1 flex items-center gap-1">
+                          {reactions.map((r, i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              onClick={() => handleReact(m.id, r)}
+                              className="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-2 py-0.5 shadow-sm"
+                            >
+                              {r}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Reply Preview */}
+              {replyToMsg && (
+                <div className="px-4 py-2 bg-slate-200/70 dark:bg-slate-800 border-t border-slate-300 dark:border-slate-700 flex items-center justify-between text-xs">
+                  <span className="truncate text-slate-700 dark:text-slate-200">
+                    <strong>Replying to:</strong> {replyToMsg.body}
+                  </span>
+                  <button type="button" onClick={() => setReplyToMsg(null)} className="text-slate-500 hover:text-rose-600">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Attachment Preview */}
+              {attachedFile && (
+                <div className="px-4 py-2 bg-sky-50 dark:bg-sky-950/40 border-t border-sky-200 dark:border-sky-800 flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-2 font-medium text-sky-800 dark:text-sky-200">
+                    <FileText className="w-4 h-4" />
+                    Attached: {attachedFile.name} ({Math.round(attachedFile.size / 1024)} KB)
+                  </span>
+                  <button type="button" onClick={() => setAttachedFile(null)} className="text-slate-500 hover:text-rose-600">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Sticker / Emoji Quick Tray */}
+              {showStickerTray && (
+                <div className="px-4 py-2 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold text-slate-400 mr-1">Stickers &amp; Emojis:</span>
+                  {["👋", "🎉", "🚀", "🔥", "❤️", "👍", "✅", "😂", "🙏", "📄", "💼", "⭐"].map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => {
+                        setInputText((prev) => prev + st);
+                        setShowStickerTray(false);
+                      }}
+                      className="text-xl hover:scale-125 transition-transform p-1"
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Input Bar (extra right padding so floating Assistant button never overlaps Send) */}
+              <form
+                onSubmit={handleSendMessage}
+                className="p-4 pr-20 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2"
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="*/*"
+                  className="hidden"
+                  onChange={(e) => setAttachedFile(e.target.files?.[0] || null)}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  title="Attach image, audio/song, video, PDF, or any file"
+                  className="p-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-slate-600 dark:text-slate-300 hover:text-sky-600 rounded-xl transition-colors"
+                >
+                  <Paperclip className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowStickerTray(!showStickerTray)}
+                  title="Stickers & Emojis"
+                  className="p-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-slate-600 dark:text-slate-300 hover:text-sky-600 rounded-xl transition-colors"
+                >
+                  <Smile className="w-4 h-4" />
+                </button>
+                <input
+                  type="text"
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  placeholder="Write a Telegram reply or attach any file..."
+                  className="flex-1 px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || (!inputText.trim() && !attachedFile)}
+                  className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 disabled:opacity-50"
+                >
+                  <Send className="w-4 h-4" />
+                  {sending ? "Sending..." : "Send"}
+                </button>
+              </form>
+            </div>
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-50 dark:bg-slate-950">
+              <div className="max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-sm space-y-3">
+                <div className="w-14 h-14 rounded-2xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 flex items-center justify-center mx-auto">
+                  <MessageSquare className="w-7 h-7" />
+                </div>
+                <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                  Telegram Shared Inbox
+                </h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Select a subscriber from the conversation list on the left to view messages, reply, react, forward, or send files.
+                </p>
+                <div className="pt-2 text-[11px] font-semibold text-sky-600">
+                  {conversations.length} active conversation(s) ready
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Forward Message Modal */}
+      {forwardMsg && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleForwardSubmit}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4"
+          >
+            <h2 className="font-bold text-base flex items-center gap-2">
+              <Forward className="w-4 h-4 text-sky-500" /> Forward Message
+            </h2>
+            <p className="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800 p-3 rounded-xl truncate">
+              {forwardMsg.body}
+            </p>
+            <select
+              required
+              value={forwardTargetId}
+              onChange={(e) => setForwardTargetId(e.target.value)}
+              className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
+            >
+              <option value="">Select Telegram subscriber...</option>
+              {telegramRecipients.map((c) => (
+                <option key={c.contactId} value={c.contactId}>
+                  {c.contactName} ({c.telegramChatId || c.contactPhone})
+                </option>
+              ))}
+            </select>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setForwardMsg(null)} className="px-4 py-2 text-xs text-slate-500">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={forwarding}
+                className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-semibold"
+              >
+                {forwarding ? "Forwarding..." : "Forward Now"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

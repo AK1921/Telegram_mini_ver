@@ -1,0 +1,365 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             String        @id @default(cuid())
+  email          String        @unique
+  passwordHash   String
+  name           String
+  role           String        @default("AGENT") // OWNER, ADMIN, AGENT
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversations  Conversation[]
+  auditLogs      AuditLog[]
+  notifications  Notification[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Organization {
+  id                 String              @id @default(cuid())
+  name               String
+  slug               String              @unique
+  phoneQualityRating String              @default("GREEN") // GREEN, YELLOW, RED
+  messagingLimitTier String              @default("TIER_1K") // TIER_250, TIER_1K, TIER_10K, TIER_100K, UNLIMITED
+  walletBalance      Float               @default(100.0)
+  currency           String              @default("USD")
+  users              User[]
+  whatsappConfig     WhatsAppConfig?
+  telegramConfig     TelegramConfig?
+  integrationApiKeys IntegrationApiKey[]
+  templates          Template[]
+  contacts           Contact[]
+  contactGroups      ContactGroup[]
+  campaigns          Campaign[]
+  messages           Message[]
+  conversations      Conversation[]
+  chatbotFlows       ChatbotFlow[]
+  calls              Call[]
+  walletTransactions WalletTransaction[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+}
+
+model WhatsAppConfig {
+  id                          String       @id @default(cuid())
+  organizationId              String       @unique
+  organization                Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  metaAppId                   String       @default("")
+  appSecretEncrypted          String       @default("")
+  wabaId                      String       @default("")
+  phoneNumberId               String       @default("")
+  accessTokenEncrypted        String       @default("")
+  webhookVerifyTokenEncrypted String       @default("")
+  apiVersion                  String       @default("v21.0")
+  displayPhoneNumber          String       @default("+1 (555) 123-4567")
+  isLiveMode                  Boolean      @default(false)
+  updatedBy                   String?
+  createdAt                   DateTime     @default(now())
+  updatedAt                   DateTime     @updatedAt
+}
+
+model Template {
+  id              String            @id @default(cuid())
+  organizationId  String
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name            String
+  category        String            // MARKETING, UTILITY, AUTHENTICATION
+  language        String            @default("en_US")
+  status          String            @default("APPROVED") // DRAFT, PENDING, APPROVED, REJECTED, PAUSED, DISABLED
+  rejectionReason String?
+  metaTemplateId  String?
+  componentsJson  String            // Store header, body, footer, buttons schema
+  versions        TemplateVersion[]
+  campaigns       Campaign[]
+  messages        Message[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
+
+model TemplateVersion {
+  id             String   @id @default(cuid())
+  templateId     String
+  template       Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  versionNumber  Int      @default(1)
+  componentsJson String
+  status         String   @default("APPROVED")
+  createdAt      DateTime @default(now())
+}
+
+model Contact {
+  id                String                 @id @default(cuid())
+  organizationId    String
+  organization      Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  phoneNumber       String                 // Normalized E.164 or tg:<chatId>
+  telegramChatId    String?
+  telegramUsername  String?
+  channel           String                 @default("TELEGRAM") // TELEGRAM, WHATSAPP
+  name              String
+  email             String?
+  optInStatus       String                 @default("OPTED_IN") // OPTED_IN, OPTED_OUT, UNCONFIRMED
+  optInTimestamp    DateTime?              @default(now())
+  optOutTimestamp   DateTime?
+  tagsJson          String                 @default("[]")
+  customFieldsJson  String                 @default("{}")
+  groupMemberships  ContactGroupMember[]
+  campaignRecipients CampaignRecipient[]
+  messages          Message[]
+  conversations     Conversation[]
+  calls             Call[]
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  @@unique([organizationId, phoneNumber])
+}
+
+model ContactGroup {
+  id             String               @id @default(cuid())
+  organizationId String
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  members        ContactGroupMember[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+}
+
+model ContactGroupMember {
+  id        String       @id @default(cuid())
+  contactId String
+  groupId   String
+  contact   Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  group     ContactGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, groupId])
+}
+
+model Campaign {
+  id                    String              @id @default(cuid())
+  organizationId        String
+  organization          Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name                  String
+  templateId            String
+  template              Template            @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  templateVariablesJson String              @default("{}")
+  status                String              @default("DRAFT") // DRAFT, SCHEDULED, QUEUED, PROCESSING, COMPLETED, PAUSED, CANCELLED
+  totalRecipients       Int                 @default(0)
+  sentCount             Int                 @default(0)
+  deliveredCount        Int                 @default(0)
+  readCount             Int                 @default(0)
+  failedCount           Int                 @default(0)
+  scheduledAt           DateTime?
+  startedAt             DateTime?
+  completedAt           DateTime?
+  recipients            CampaignRecipient[]
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+}
+
+model CampaignRecipient {
+  id           String    @id @default(cuid())
+  campaignId   String
+  campaign     Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId    String
+  contact      Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  phoneNumber  String
+  status       String    @default("PENDING") // PENDING, SENT, DELIVERED, READ, FAILED
+  errorMessage String?
+  messageId    String?
+  sentAt       DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model Message {
+  id                 String                @id @default(cuid())
+  organizationId     String
+  organization       Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  conversationId     String?
+  conversation       Conversation?         @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  contactId          String
+  contact            Contact               @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  direction          String                // INBOUND, OUTBOUND
+  type               String                @default("TEXT") // TEMPLATE, TEXT, IMAGE, VIDEO, DOCUMENT, INTERACTIVE, BUTTON_REPLY, LIST_REPLY, OTP
+  body               String
+  mediaUrl           String?
+  templateId         String?
+  template           Template?             @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  metaMessageId      String?               @unique
+  telegramMessageId  String?
+  fileName           String?
+  mimeType           String?
+  externalRefId      String?
+  reactionsJson      String                @default("[]")
+  status             String                @default("SENT") // SENT, DELIVERED, READ, FAILED
+  errorCode          String?
+  errorReason        String?
+  pricingCategory    String?               // MARKETING, UTILITY, AUTHENTICATION, SERVICE
+  isInside24hWindow  Boolean               @default(true)
+  statusEvents       MessageStatusEvent[]
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@unique([organizationId, externalRefId])
+  @@index([organizationId, createdAt])
+  @@index([status])
+  @@index([direction])
+}
+
+model MessageStatusEvent {
+  id              String   @id @default(cuid())
+  messageId       String
+  message         Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  status          String   // SENT, DELIVERED, READ, FAILED
+  timestamp       DateTime @default(now())
+  rawPayloadJson  String   @default("{}")
+}
+
+model Conversation {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contactId      String
+  contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  assignedUserId String?
+  assignedUser   User?        @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  status         String       @default("OPEN") // OPEN, CLOSED, PENDING
+  lastMessageAt  DateTime     @default(now())
+  lastInboundAt  DateTime?    @default(now())
+  unreadCount    Int          @default(0)
+  tagsJson       String       @default("[]")
+  messages       Message[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, contactId])
+}
+
+model ChatbotFlow {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  triggerType    String       @default("KEYWORD") // KEYWORD, WELCOME, OUT_OF_OFFICE, DEFAULT_FALLBACK
+  triggerKeyword String?
+  nodesJson      String       @default("[]")
+  edgesJson      String       @default("[]")
+  isPublished    Boolean      @default(false)
+  version        Int          @default(1)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Call {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contactId       String
+  contact         Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  direction       String       // INBOUND, OUTBOUND
+  status          String       @default("COMPLETED") // INITIATED, RINGING, CONNECTED, MISSED, COMPLETED, FAILED
+  durationSeconds Int          @default(0)
+  callerNumber    String
+  calleeNumber    String
+  notes           String?
+  createdAt       DateTime     @default(now())
+}
+
+model WalletTransaction {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  amount         Float
+  type           String       // CREDIT, DEBIT
+  category       String       // MARKETING, UTILITY, AUTHENTICATION, SERVICE, TOP_UP
+  description    String
+  balanceAfter   Float
+  createdAt      DateTime     @default(now())
+}
+
+model AuditLog {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail      String?
+  action         String
+  entityType     String
+  entityId       String?
+  detailsJson    String       @default("{}")
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime     @default(now())
+}
+
+model Notification {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  title          String
+  message        String
+  type           String       @default("INFO") // INFO, WARNING, SUCCESS, ERROR
+  read           Boolean      @default(false)
+  link           String?
+  createdAt      DateTime     @default(now())
+}
+
+model KbArticle {
+  id        String   @id @default(cuid())
+  title     String
+  slug      String   @unique
+  category  String   // ONBOARDING, TEMPLATES, POLICIES, CALLING, TROUBLESHOOTING, API
+  content   String   // Markdown content
+  tagsJson  String   @default("[]")
+  views     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TelegramConfig {
+  id                     String       @id @default(cuid())
+  organizationId         String       @unique
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  botTokenEncrypted      String       @default("")
+  botUsername            String       @default("")
+  botFirstName           String       @default("")
+  botId                  String       @default("")
+  webhookSecretEncrypted String       @default("")
+  webhookUrl             String       @default("")
+  defaultChatId          String       @default("")
+  isLiveMode             Boolean      @default(false)
+  usePolling             Boolean      @default(false)
+  lastUpdateId           Int          @default(0)
+  updatedBy              String?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+}
+
+model IntegrationApiKey {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  keyPrefix      String
+  keyHash        String       @unique
+  keyEncrypted   String?
+  defaultChatId  String?
+  isActive       Boolean      @default(true)
+  lastUsedAt     DateTime?
+  createdBy      String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+}
+

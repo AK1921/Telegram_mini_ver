@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" fill="none">
+  <rect width="900" height="360" rx="20" fill="#0f172a"/>
+  <text x="450" y="38" text-anchor="middle" fill="#f8fafc" font-family="Inter, Segoe UI, sans-serif" font-size="18" font-weight="700">Telegram Management Portal — System Architecture</text>
+
+  <!-- External Projects -->
+  <rect x="36" y="80" width="210" height="90" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="141" y="112" text-anchor="middle" fill="#38bdf8" font-family="Inter, sans-serif" font-size="13" font-weight="700">External Projects</text>
+  <text x="141" y="133" text-anchor="middle" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11">ResumeForge, CI/CD, Webhooks</text>
+  <text x="141" y="152" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">Bearer tg_live_... + JSON + PDF</text>
+
+  <!-- Portal Users -->
+  <rect x="36" y="205" width="210" height="105" rx="14" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="141" y="236" text-anchor="middle" fill="#c084fc" font-family="Inter, sans-serif" font-size="13" font-weight="700">Portal Users (RBAC)</text>
+  <text x="141" y="257" text-anchor="middle" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11">OWNER • ADMIN • AGENT</text>
+  <text x="141" y="276" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">JWT httpOnly + bcryptjs</text>
+  <text x="141" y="294" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">Voice &amp; Text Assistant</text>
+
+  <!-- Core Next.js Portal -->
+  <rect x="315" y="75" width="275" height="240" rx="16" fill="#0c4a6e" fill-opacity="0.35" stroke="#0088cc" stroke-width="2"/>
+  <text x="452" y="106" text-anchor="middle" fill="#38bdf8" font-family="Inter, sans-serif" font-size="14" font-weight="700">Next.js 14 Portal (Port 4000)</text>
+  <rect x="335" y="124" width="235" height="36" rx="8" fill="#1e293b"/>
+  <text x="452" y="146" text-anchor="middle" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11">Shared Inbox • Subscribers • Campaigns</text>
+  <rect x="335" y="168" width="235" height="36" rx="8" fill="#1e293b"/>
+  <text x="452" y="190" text-anchor="middle" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11">Chatbot Canvas • Files • Audit Logs</text>
+  <rect x="335" y="212" width="235" height="36" rx="8" fill="#1e293b"/>
+  <text x="452" y="234" text-anchor="middle" fill="#e2e8f0" font-family="Inter, sans-serif" font-size="11">AES-256-GCM Encrypted Vault (Prisma)</text>
+  <rect x="335" y="256" width="235" height="36" rx="8" fill="#0088cc"/>
+  <text x="452" y="278" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="11" font-weight="700">TelegramProvider + Auto-Poller + Webhook</text>
+
+  <!-- Telegram Bot API -->
+  <rect x="658" y="125" width="206" height="140" rx="16" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="761" y="162" text-anchor="middle" fill="#4ade80" font-family="Inter, sans-serif" font-size="14" font-weight="700">Telegram Bot API</text>
+  <text x="761" y="185" text-anchor="middle" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="11">100% Free Forever</text>
+  <text x="761" y="206" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">sendMessage • sendDocument</text>
+  <text x="761" y="223" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">sendPhoto • sendAudio • sendVideo</text>
+  <text x="761" y="240" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="10">setWebhook • getUpdates • Reactions</text>
+
+  <!-- Arrows -->
+  <path d="M246 125 L312 142" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
+  <path d="M246 255 L312 225" stroke="#c084fc" stroke-width="2"/>
+  <path d="M590 195 L655 195" stroke="#22c55e" stroke-width="2.5"/>
+</svg>

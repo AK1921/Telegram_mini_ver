@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js build & cache
+.next/
+out/
+tsconfig.tsbuildinfo
+
+# Environment & Secrets (NEVER commit)
+.env
+.env.local
+.env.*.local
+
+# Local SQLite Database (contains local tokens & data)
+prisma/*.db
+prisma/*.db-journal
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
