@@ -36,7 +36,7 @@ export default function AuditLogsPage() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                <ShieldAlert className="w-6 h-6 text-sky-500" />
+                <ShieldAlert className="w-6 h-6 text-[#B26CFF]" />
                 Security &amp; Compliance Audit Logs
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -68,7 +68,7 @@ export default function AuditLogsPage() {
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {logs.map((log) => (
                       <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                        <td className="p-4 font-bold text-sky-600 font-mono">{log.action}</td>
+                        <td className="p-4 font-bold text-[#B26CFF] font-mono">{log.action}</td>
                         <td className="p-4 font-medium">{log.userEmail || "System"}</td>
                         <td className="p-4 text-slate-500">
                           {log.entityType} ({log.entityId || "N/A"})

@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 4000",
+    "dev": "node scripts/start-dynamic.js",
     "build": "prisma generate && next build",
-    "start": "next start -p 4000",
+    "start": "node scripts/start-dynamic.js --prod",
     "lint": "next lint",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",

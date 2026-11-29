@@ -67,10 +67,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-sky-950 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-purple-950 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-8 backdrop-blur-xl">
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-sky-500 text-white flex items-center justify-center shadow-lg shadow-sky-500/30 mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-[#B26CFF] text-white flex items-center justify-center shadow-lg shadow-[#B26CFF]/30 mb-4">
             <Send className="w-7 h-7" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
@@ -106,7 +106,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="owner@company.com"
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none"
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-[#B26CFF] outline-none"
               />
             </div>
           </div>
@@ -123,7 +123,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-sky-500 outline-none"
+                className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-[#B26CFF] outline-none"
               />
               <button
                 type="button"
@@ -148,7 +148,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold text-sm shadow-md shadow-sky-600/25 flex items-center justify-center gap-2 transition-all disabled:opacity-60"
+            className="w-full py-3 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl font-semibold text-sm shadow-md shadow-[#B26CFF]/25 flex items-center justify-center gap-2 transition-all disabled:opacity-60"
           >
             {loading ? "Authenticating..." : "Sign In to Portal"}
             <ArrowRight className="w-4 h-4" />
@@ -170,7 +170,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => fillQuick("owner@company.com")}
-                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-sky-500 bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between text-left transition-all"
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#B26CFF] bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between text-left transition-all"
               >
                 <div className="flex items-center gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-purple-500" />
@@ -189,10 +189,10 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => fillQuick("admin@company.com")}
-                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-sky-500 bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between text-left transition-all"
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#B26CFF] bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between text-left transition-all"
               >
                 <div className="flex items-center gap-2.5">
-                  <UserCheck className="w-4 h-4 text-sky-500" />
+                  <UserCheck className="w-4 h-4 text-[#B26CFF]" />
                   <div>
                     <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                       Sarah Connor (Admin)
@@ -200,7 +200,7 @@ export default function LoginPage() {
                     <p className="text-[10px] text-slate-500">admin@company.com • Campaigns &amp; Chatbot</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold text-[#B26CFF] dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 px-2 py-0.5 rounded-full">
                   Admin
                 </span>
               </button>
@@ -208,7 +208,7 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => fillQuick("agent@company.com")}
-                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-sky-500 bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between text-left transition-all"
+                className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#B26CFF] bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between text-left transition-all"
               >
                 <div className="flex items-center gap-2.5">
                   <Headphones className="w-4 h-4 text-teal-500" />

@@ -184,7 +184,7 @@ export default function SettingsPage() {
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4"
           >
             <h2 className="font-bold text-sm flex items-center gap-2">
-              <UserCog className="w-4 h-4 text-[#0088cc]" /> Account Profile (Name &amp; Email)
+              <UserCog className="w-4 h-4 text-[#B26CFF]" /> Account Profile (Name &amp; Email)
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <input
@@ -203,7 +203,7 @@ export default function SettingsPage() {
                 placeholder="Email Address"
                 className="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
               />
-              <button type="submit" className="px-5 py-2.5 bg-[#0088cc] hover:bg-[#0077b5] text-white rounded-xl text-xs font-semibold">
+              <button type="submit" className="px-5 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold">
                 Save Profile
               </button>
             </div>
@@ -216,7 +216,7 @@ export default function SettingsPage() {
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4"
             >
               <h2 className="font-bold text-sm flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-sky-500" /> Company / Workspace Name
+                <Building2 className="w-4 h-4 text-[#B26CFF]" /> Company / Workspace Name
               </h2>
               <div className="flex gap-3">
                 <input
@@ -226,7 +226,7 @@ export default function SettingsPage() {
                   onChange={(e) => setCompanyName(e.target.value)}
                   className="flex-1 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
                 />
-                <button type="submit" className="px-5 py-2.5 bg-sky-600 text-white rounded-xl text-xs font-semibold">
+                <button type="submit" className="px-5 py-2.5 bg-[#B26CFF] text-white rounded-xl text-xs font-semibold">
                   Save Company Name
                 </button>
               </div>
@@ -239,7 +239,7 @@ export default function SettingsPage() {
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4"
           >
             <h2 className="font-bold text-sm flex items-center gap-2">
-              <Lock className="w-4 h-4 text-sky-500" /> Change My Password
+              <Lock className="w-4 h-4 text-[#B26CFF]" /> Change My Password
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <input
@@ -259,7 +259,7 @@ export default function SettingsPage() {
                 placeholder="New Password (min 6 chars)"
                 className="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
               />
-              <button type="submit" className="px-5 py-2.5 bg-sky-600 text-white rounded-xl text-xs font-semibold">
+              <button type="submit" className="px-5 py-2.5 bg-[#B26CFF] text-white rounded-xl text-xs font-semibold">
                 Update Password
               </button>
             </div>
@@ -269,7 +269,7 @@ export default function SettingsPage() {
           {user?.role === "OWNER" && (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
               <h2 className="font-bold text-sm flex items-center gap-2">
-                <Users className="w-4 h-4 text-sky-500" /> Team Users &amp; Logins
+                <Users className="w-4 h-4 text-[#B26CFF]" /> Team Users &amp; Logins
               </h2>
 
               <form onSubmit={handleCreateUser} className="grid grid-cols-1 md:grid-cols-5 gap-2">
@@ -308,7 +308,7 @@ export default function SettingsPage() {
                 </select>
                 <button
                   type="submit"
-                  className="px-3 py-2 bg-sky-600 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1"
+                  className="px-3 py-2 bg-[#B26CFF] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1"
                 >
                   <UserPlus className="w-3.5 h-3.5" /> Add User
                 </button>
@@ -319,7 +319,7 @@ export default function SettingsPage() {
                   <div key={u.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
                       <p className="font-semibold text-slate-900 dark:text-white">
-                        {u.name} <span className="ml-1.5 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px]">{u.role}</span>
+                        {u.name} <span className="ml-1.5 px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px]">{u.role}</span>
                       </p>
                       <p className="text-slate-400">{u.email}</p>
                     </div>

@@ -422,7 +422,7 @@ export default function ContactsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                <Users className="w-6 h-6 text-sky-500" />
+                <Users className="w-6 h-6 text-[#B26CFF]" />
                 Telegram Subscribers &amp; Contacts
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -434,15 +434,15 @@ export default function ContactsPage() {
                 setCreateResult(null);
                 setIsNewOpen(true);
               }}
-              className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm"
+              className="px-4 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm"
             >
               <UserPlus className="w-4 h-4" /> Add Subscriber
             </button>
           </div>
 
           {selectedIds.length > 0 && (
-            <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span className="font-semibold text-sky-800 dark:text-sky-200">
+            <div className="p-3 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-purple-800 dark:text-sky-200">
                 {selectedIds.length} subscriber(s) selected
               </span>
               <div className="flex items-center gap-2">
@@ -451,7 +451,7 @@ export default function ContactsPage() {
                     setBulkStatus("");
                     setIsBulkOpen(true);
                   }}
-                  className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-semibold flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl font-semibold flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" /> Send File / Message to Selected
                 </button>
@@ -558,13 +558,13 @@ export default function ContactsPage() {
                           <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                             {c.name}
                             {c.telegramUsername && (
-                              <span className="ml-1.5 text-sky-600 font-normal">@{c.telegramUsername}</span>
+                              <span className="ml-1.5 text-[#B26CFF] font-normal">@{c.telegramUsername}</span>
                             )}
                           </td>
                           <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-300">
                             {c.phoneNumber}
                             {c.telegramChatId && (
-                              <div className="text-[10px] text-sky-600">Chat ID: {c.telegramChatId}</div>
+                              <div className="text-[10px] text-[#B26CFF]">Chat ID: {c.telegramChatId}</div>
                             )}
                           </td>
                           <td className="px-4 py-3">
@@ -589,7 +589,7 @@ export default function ContactsPage() {
                             )}
                             <button
                               onClick={() => openChatDrawer(c)}
-                              className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg font-semibold inline-flex items-center gap-1"
+                              className="px-3 py-1.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-lg font-semibold inline-flex items-center gap-1"
                             >
                               <MessageSquare className="w-3 h-3" /> Chat
                             </button>
@@ -618,7 +618,7 @@ export default function ContactsPage() {
                 className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4"
               >
                 <h2 className="font-bold text-base flex items-center gap-2">
-                  <Bot className="w-4 h-4 text-sky-500" /> Add Subscriber
+                  <Bot className="w-4 h-4 text-[#B26CFF]" /> Add Subscriber
                 </h2>
 
                 <div className="grid grid-cols-3 gap-2">
@@ -683,7 +683,7 @@ export default function ContactsPage() {
                   <button type="button" onClick={() => setIsNewOpen(false)} className="px-4 py-2 text-xs text-slate-500">
                     Cancel
                   </button>
-                  <button type="submit" className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-semibold">
+                  <button type="submit" className="px-4 py-2 bg-[#B26CFF] text-white rounded-xl text-xs font-semibold">
                     Save Subscriber
                   </button>
                 </div>
@@ -710,7 +710,7 @@ export default function ContactsPage() {
                   type="file"
                   accept="*/*"
                   onChange={(e) => setBulkFile(e.target.files?.[0] || null)}
-                  className="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-sky-50 file:text-sky-700 file:font-semibold"
+                  className="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-purple-50 file:text-purple-700 file:font-semibold"
                 />
                 {bulkStatus && (
                   <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs">{bulkStatus}</div>
@@ -722,7 +722,7 @@ export default function ContactsPage() {
                   <button
                     type="submit"
                     disabled={bulkSending || (!bulkText.trim() && !bulkFile)}
-                    className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-semibold disabled:opacity-50"
+                    className="px-4 py-2 bg-[#B26CFF] text-white rounded-xl text-xs font-semibold disabled:opacity-50"
                   >
                     {bulkSending ? "Sending..." : "Send to Selected"}
                   </button>
@@ -734,10 +734,10 @@ export default function ContactsPage() {
           {/* Inline Slide-Over Chat Drawer with Full Dropdown Actions */}
           {chatContact && (
             <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col">
-              <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-sky-600 text-white">
+              <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-[#B26CFF] text-white">
                 <div>
                   <h3 className="font-bold text-sm">{chatContact.name}</h3>
-                  <p className="text-[11px] text-sky-100 font-mono">
+                  <p className="text-[11px] text-purple-100 font-mono">
                     {chatContact.telegramChatId ? `Chat ID: ${chatContact.telegramChatId}` : chatContact.phoneNumber}
                   </p>
                 </div>
@@ -746,7 +746,7 @@ export default function ContactsPage() {
                     type="button"
                     onClick={() => handleStartCall("VOICE")}
                     title="Voice Call"
-                    className="p-1.5 rounded-lg bg-sky-500 hover:bg-sky-400"
+                    className="p-1.5 rounded-lg bg-[#B26CFF] hover:bg-[#c084fc]"
                   >
                     <Phone className="w-4 h-4" />
                   </button>
@@ -754,11 +754,11 @@ export default function ContactsPage() {
                     type="button"
                     onClick={() => handleStartCall("VIDEO")}
                     title="Video Call"
-                    className="p-1.5 rounded-lg bg-sky-500 hover:bg-sky-400"
+                    className="p-1.5 rounded-lg bg-[#B26CFF] hover:bg-[#c084fc]"
                   >
                     <Video className="w-4 h-4" />
                   </button>
-                  <button onClick={() => setChatContact(null)} className="p-1.5 rounded-lg hover:bg-sky-500">
+                  <button onClick={() => setChatContact(null)} className="p-1.5 rounded-lg hover:bg-[#B26CFF]">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -788,14 +788,14 @@ export default function ContactsPage() {
                         <div className="relative max-w-[85%]">
                           <div
                             className={`relative rounded-2xl px-3.5 py-2 pr-7 text-xs ${isOut
-                                ? "bg-sky-600 text-white"
+                                ? "bg-[#B26CFF] text-white"
                                 : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
                               }`}
                           >
                             <button
                               type="button"
                               onClick={() => setOpenMenuMsgId(menuOpen ? null : m.id)}
-                              className={`absolute top-1.5 right-1.5 p-0.5 rounded ${isOut ? "text-sky-100 hover:bg-sky-500" : "text-slate-400 hover:bg-slate-100"
+                              className={`absolute top-1.5 right-1.5 p-0.5 rounded ${isOut ? "text-purple-100 hover:bg-[#B26CFF]" : "text-slate-400 hover:bg-slate-100"
                                 }`}
                             >
                               <ChevronDown className="w-3.5 h-3.5" />
@@ -804,8 +804,8 @@ export default function ContactsPage() {
                               <div
                                 className={`mb-1.5 px-2 py-1 rounded border-l-2 text-[10px] truncate ${
                                   isOut
-                                    ? "bg-sky-700/60 border-white/70 text-sky-100"
-                                    : "bg-slate-100 dark:bg-slate-800 border-sky-500 text-slate-600 dark:text-slate-300"
+                                    ? "bg-[#8f3dff]/60 border-white/70 text-purple-100"
+                                    : "bg-slate-100 dark:bg-slate-800 border-[#B26CFF] text-slate-600 dark:text-slate-300"
                                 }`}
                               >
                                 {m.replyToBody}
@@ -826,10 +826,10 @@ export default function ContactsPage() {
                                   autoFocus
                                 />
                                 <div className="flex gap-1 justify-end text-[10px]">
-                                  <button type="button" onClick={() => setEditingMsg(null)} className="px-2 py-0.5 rounded bg-sky-700 text-white">
+                                  <button type="button" onClick={() => setEditingMsg(null)} className="px-2 py-0.5 rounded bg-[#8f3dff] text-white">
                                     Cancel
                                   </button>
-                                  <button type="submit" className="px-2 py-0.5 rounded bg-white text-sky-700 font-semibold">
+                                  <button type="submit" className="px-2 py-0.5 rounded bg-white text-purple-700 font-semibold">
                                     Save
                                   </button>
                                 </div>
@@ -849,7 +849,7 @@ export default function ContactsPage() {
                                 }}
                                 className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2"
                               >
-                                <Reply className="w-3 h-3 text-sky-500" /> Reply
+                                <Reply className="w-3 h-3 text-[#B26CFF]" /> Reply
                               </button>
                               <button
                                 type="button"
@@ -882,7 +882,7 @@ export default function ContactsPage() {
                                   }}
                                   className="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center gap-2"
                                 >
-                                  <Forward className="w-3 h-3 text-sky-500" /> Forward
+                                  <Forward className="w-3 h-3 text-[#B26CFF]" /> Forward
                                 </button>
                               )}
                               <button
@@ -942,7 +942,7 @@ export default function ContactsPage() {
               )}
 
               {drawerFile && (
-                <div className="px-4 py-1.5 bg-sky-50 text-sky-800 text-xs flex items-center justify-between border-t">
+                <div className="px-4 py-1.5 bg-purple-50 text-purple-800 text-xs flex items-center justify-between border-t">
                   <span className="truncate">Attached: {drawerFile.name}</span>
                   <button onClick={() => setDrawerFile(null)}>
                     <X className="w-3.5 h-3.5" />
@@ -962,7 +962,7 @@ export default function ContactsPage() {
                   type="button"
                   onClick={() => drawerFileRef.current?.click()}
                   title="Attach file, image, song, or PDF"
-                  className="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-slate-600 hover:text-sky-600"
+                  className="p-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-slate-600 hover:text-[#B26CFF]"
                 >
                   <Paperclip className="w-4 h-4" />
                 </button>
@@ -976,7 +976,7 @@ export default function ContactsPage() {
                 <button
                   type="submit"
                   disabled={drawerSending}
-                  className="px-3.5 py-2 bg-sky-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1"
+                  className="px-3.5 py-2 bg-[#B26CFF] text-white rounded-xl text-xs font-semibold flex items-center gap-1"
                 >
                   <Send className="w-3.5 h-3.5" />
                   {drawerSending ? "..." : "Send"}
@@ -1010,7 +1010,7 @@ export default function ContactsPage() {
                   <button type="button" onClick={() => setForwardMsg(null)} className="px-4 py-2 text-xs text-slate-500">
                     Cancel
                   </button>
-                  <button type="submit" className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-semibold">
+                  <button type="submit" className="px-4 py-2 bg-[#B26CFF] text-white rounded-xl text-xs font-semibold">
                     Forward
                   </button>
                 </div>

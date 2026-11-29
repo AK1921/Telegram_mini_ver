@@ -96,7 +96,7 @@ export default function FilesPage() {
         <main className="p-6 max-w-5xl w-full mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <FileText className="w-6 h-6 text-sky-500" />
+              <FileText className="w-6 h-6 text-[#B26CFF]" />
               Files &amp; Media Management
             </h1>
             <p className="text-sm text-slate-500">
@@ -122,7 +122,7 @@ export default function FilesPage() {
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4"
           >
             <h2 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-              <Upload className="w-4 h-4 text-sky-500" />
+              <Upload className="w-4 h-4 text-[#B26CFF]" />
               Send File, Image, Audio, Video or PDF
             </h2>
 
@@ -164,12 +164,12 @@ export default function FilesPage() {
                 accept="*/*"
                 required
                 onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                className="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-sky-50 file:text-sky-700 file:font-semibold"
+                className="text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-purple-50 file:text-purple-700 file:font-semibold"
               />
               <button
                 type="submit"
                 disabled={sending || !selectedFile || (!selectedContactId && !manualTarget.trim())}
-                className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 disabled:opacity-50"
+                className="px-5 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold flex items-center gap-2 disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 {sending ? "Sending..." : "Send File"}
@@ -189,7 +189,7 @@ export default function FilesPage() {
                   <div key={f.id} className="px-6 py-4 flex items-center justify-between gap-4 text-xs">
                     <div>
                       <p className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <FileText className="w-4 h-4 text-sky-500" />
+                        <FileText className="w-4 h-4 text-[#B26CFF]" />
                         {f.fileName || f.mediaUrl || "Media Attachment"}
                       </p>
                       <p className="text-slate-500 mt-0.5">

@@ -178,7 +178,7 @@ export default function BotConfigPage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="w-8 h-8 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-[#B26CFF] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -213,7 +213,7 @@ export default function BotConfigPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Bot className="w-6 h-6 text-sky-500" />
+                <Bot className="w-6 h-6 text-[#B26CFF]" />
                 Telegram Bot Configuration
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -230,7 +230,7 @@ export default function BotConfigPage() {
               }}
               className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
                 isLiveMode
-                  ? "bg-sky-500 text-white border-sky-600 shadow-md shadow-sky-500/20"
+                  ? "bg-[#B26CFF] text-white border-sky-600 shadow-md shadow-[#B26CFF]/20"
                   : "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300"
               }`}
             >
@@ -268,7 +268,7 @@ export default function BotConfigPage() {
 
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
               <p className="text-xs font-semibold text-slate-400 uppercase">Bot Identity</p>
-              <p className="text-lg font-bold text-sky-600 dark:text-sky-400 mt-1">
+              <p className="text-lg font-bold text-[#B26CFF] dark:text-purple-400 mt-1">
                 {botInfo?.username ? `@${botInfo.username}` : "Not verified"}
               </p>
               <p className="text-xs text-slate-500 mt-1">
@@ -292,7 +292,7 @@ export default function BotConfigPage() {
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Key className="w-4 h-4 text-sky-500" />
+                <Key className="w-4 h-4 text-[#B26CFF]" />
                 <h2 className="font-bold text-slate-900 dark:text-white text-sm">
                   BotFather Credentials
                 </h2>
@@ -312,7 +312,7 @@ export default function BotConfigPage() {
                   value={botToken}
                   onChange={(e) => setBotToken(e.target.value)}
                   placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono focus:ring-2 focus:ring-sky-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono focus:ring-2 focus:ring-[#B26CFF] outline-none"
                 />
               </div>
 
@@ -325,7 +325,7 @@ export default function BotConfigPage() {
                   value={defaultChatId}
                   onChange={(e) => setDefaultChatId(e.target.value)}
                   placeholder="e.g. 987654321 or -1001234567890"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono focus:ring-2 focus:ring-sky-500 outline-none"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono focus:ring-2 focus:ring-[#B26CFF] outline-none"
                 />
               </div>
             </div>
@@ -334,7 +334,7 @@ export default function BotConfigPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
+                className="px-5 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
               >
                 {saving ? "Saving..." : "Save Encrypted Config"}
               </button>
@@ -364,7 +364,7 @@ export default function BotConfigPage() {
           {/* Webhook Configuration Card */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <Webhook className="w-4 h-4 text-sky-500" />
+              <Webhook className="w-4 h-4 text-[#B26CFF]" />
               <h2 className="font-bold text-slate-900 dark:text-white text-sm">
                 Webhook &amp; Bot Commands
               </h2>
@@ -416,7 +416,7 @@ export default function BotConfigPage() {
                 type="button"
                 disabled={webhookBusy}
                 onClick={() => handleWebhookAction("register")}
-                className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold"
+                className="px-4 py-2 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold"
               >
                 Register Webhook
               </button>

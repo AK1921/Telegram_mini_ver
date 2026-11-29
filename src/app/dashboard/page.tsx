@@ -38,7 +38,7 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-[#B26CFF] border-t-transparent rounded-full animate-spin" />
           <p className="text-sm font-medium text-slate-500">Loading Telegram Dashboard...</p>
         </div>
       </div>
@@ -75,7 +75,7 @@ export default function DashboardPage() {
                   onClick={() => setTimeRange(range)}
                   className={`px-3 py-1.5 rounded-lg transition-all capitalize ${
                     timeRange === range
-                      ? "bg-sky-600 text-white shadow-sm"
+                      ? "bg-[#B26CFF] text-white shadow-sm"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   }`}
                 >
@@ -90,7 +90,7 @@ export default function DashboardPage() {
             <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
               <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
                 <span>Total Sent</span>
-                <Send className="w-4 h-4 text-sky-500" />
+                <Send className="w-4 h-4 text-[#B26CFF]" />
               </div>
               <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">
                 {kpis.totalSent || 0}
@@ -116,12 +116,12 @@ export default function DashboardPage() {
             <div className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
               <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
                 <span>Read</span>
-                <Eye className="w-4 h-4 text-sky-600" />
+                <Eye className="w-4 h-4 text-[#B26CFF]" />
               </div>
               <p className="text-2xl font-bold text-slate-900 dark:text-white mt-2">
                 {kpis.totalRead || 0}
               </p>
-              <p className="text-[11px] text-sky-600 font-semibold mt-1">
+              <p className="text-[11px] text-[#B26CFF] font-semibold mt-1">
                 {kpis.readRate}% Read Through
               </p>
             </div>
@@ -140,14 +140,14 @@ export default function DashboardPage() {
 
           {/* Telegram Operational Summary */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-sky-500/10 border border-sky-500/20 rounded-2xl flex items-center justify-between">
+            <div className="p-4 bg-[#B26CFF]/10 border border-[#B26CFF]/20 rounded-2xl flex items-center justify-between">
               <div>
-                <p className="text-xs text-sky-700 dark:text-sky-300 font-semibold">Telegram Subscribers</p>
-                <p className="text-lg font-bold text-sky-900 dark:text-sky-100 mt-0.5">
+                <p className="text-xs text-purple-700 dark:text-purple-300 font-semibold">Telegram Subscribers</p>
+                <p className="text-lg font-bold text-sky-900 dark:text-purple-100 mt-0.5">
                   {kpis.telegramSubscribers || 0} Connected
                 </p>
               </div>
-              <Users className="w-6 h-6 text-sky-600" />
+              <Users className="w-6 h-6 text-[#B26CFF]" />
             </div>
 
             <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center justify-between">
@@ -178,7 +178,7 @@ export default function DashboardPage() {
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white">Delivery Funnel</h3>
                 <p className="text-xs text-slate-500">Message progression from dispatch to read</p>
               </div>
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300">
+              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300">
                 {kpis.deliveryRate || 0}% Delivery Efficiency
               </span>
             </div>
@@ -251,7 +251,7 @@ export default function DashboardPage() {
                         <span
                           className={`px-2 py-0.5 rounded-md font-semibold text-[10px] ${
                             item.direction === "INBOUND"
-                              ? "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300"
+                              ? "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
                               : "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
                           }`}
                         >

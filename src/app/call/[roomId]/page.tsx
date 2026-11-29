@@ -80,7 +80,7 @@ export default function PortalCallPage() {
             <video ref={videoRef} autoPlay muted playsInline className="w-full h-full object-cover" />
           ) : (
             <div className="flex flex-col items-center gap-3">
-              <div className="w-20 h-20 rounded-full bg-sky-600 flex items-center justify-center text-2xl font-bold">
+              <div className="w-20 h-20 rounded-full bg-[#B26CFF] flex items-center justify-center text-2xl font-bold">
                 {contactName[0] || "T"}
               </div>
               <p className="font-semibold text-sm">{contactName}</p>

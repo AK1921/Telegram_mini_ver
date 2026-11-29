@@ -140,7 +140,7 @@ export function Sidebar({ user }: { user: any }) {
       <div className="lg:hidden fixed top-3 left-3 z-50">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="w-10 h-10 rounded-xl bg-[#0088cc] text-white flex items-center justify-center shadow-md hover:bg-[#0077b5] transition-colors"
+          className="w-10 h-10 rounded-xl bg-[#B26CFF] text-white flex items-center justify-center shadow-md hover:bg-[#9b4dff] transition-colors"
           aria-label="Toggle Sidebar"
           title="Toggle Menu"
         >
@@ -171,14 +171,14 @@ export function Sidebar({ user }: { user: any }) {
             collapsed ? "lg:justify-center" : "justify-start"
           } gap-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer`}
         >
-          <div className="w-9 h-9 rounded-xl bg-[#0088cc] text-white flex items-center justify-center shadow-sm flex-shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#B26CFF] text-white flex items-center justify-center shadow-sm flex-shrink-0">
             <Send className="w-4 h-4" />
           </div>
           <div className={`min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
             <h1 className="font-bold text-sm tracking-tight text-slate-900 dark:text-white leading-tight truncate">
               Telegram Portal
             </h1>
-            <p className="text-[11px] text-[#0088cc] font-medium truncate">Bot API Workspace</p>
+            <p className="text-[11px] text-[#B26CFF] font-medium truncate">Bot API Workspace</p>
           </div>
         </button>
 
@@ -188,8 +188,8 @@ export function Sidebar({ user }: { user: any }) {
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-slate-900 dark:text-white truncate">{botUsername}</span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex-shrink-0">
-                  <span className={`w-2 h-2 rounded-full ${isLive ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#B26CFF] flex-shrink-0">
+                  <span className={`w-2 h-2 rounded-full ${isLive ? "bg-[#B26CFF] animate-pulse" : "bg-amber-500"}`} />
                   {isLive ? "Online" : "Mock"}
                 </span>
               </div>
@@ -224,7 +224,7 @@ export function Sidebar({ user }: { user: any }) {
                       collapsed ? "lg:justify-center px-2.5" : "justify-between px-3"
                     } py-2 rounded-xl text-[13px] font-medium transition-all ${
                       active
-                        ? "bg-[#0088cc] text-white shadow-sm font-semibold"
+                        ? "bg-[#B26CFF] text-white shadow-sm font-semibold"
                         : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >
@@ -237,7 +237,7 @@ export function Sidebar({ user }: { user: any }) {
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                           collapsed ? "lg:absolute lg:top-1 lg:right-1 lg:px-1 lg:py-0 lg:text-[9px]" : ""
-                        } ${active ? "bg-white text-[#0088cc]" : "bg-[#0088cc] text-white"}`}
+                        } ${active ? "bg-white text-[#B26CFF]" : "bg-[#B26CFF] text-white"}`}
                       >
                         {item.badge}
                       </span>
@@ -246,7 +246,7 @@ export function Sidebar({ user }: { user: any }) {
                     {item.ownerOnly && !item.badge && !collapsed && (
                       <span
                         className={`text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full ${
-                          active ? "bg-white/20 text-white" : "bg-sky-50 dark:bg-sky-950 text-[#0088cc]"
+                          active ? "bg-white/20 text-white" : "bg-purple-50 dark:bg-purple-950 text-[#B26CFF]"
                         }`}
                       >
                         Owner
@@ -267,14 +267,14 @@ export function Sidebar({ user }: { user: any }) {
             } rounded-xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60`}
           >
             <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
-              <div className="w-8 h-8 rounded-full bg-sky-100 dark:bg-sky-900/60 text-[#0088cc] flex items-center justify-center font-bold text-xs flex-shrink-0">
+              <div className="w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900/60 text-[#B26CFF] flex items-center justify-center font-bold text-xs flex-shrink-0">
                 {user?.name?.[0] || "U"}
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate leading-tight">
                   {user?.name || "User"}
                 </p>
-                <span className="inline-block text-[10px] font-bold tracking-wider uppercase text-[#0088cc]">
+                <span className="inline-block text-[10px] font-bold tracking-wider uppercase text-[#B26CFF]">
                   {user?.role}
                 </span>
               </div>

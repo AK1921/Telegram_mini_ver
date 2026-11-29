@@ -42,7 +42,7 @@ export default function MessageHistoryPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <History className="w-6 h-6 text-sky-500" />
+                <History className="w-6 h-6 text-[#B26CFF]" />
                 Telegram Message History
               </h1>
               <p className="text-sm text-slate-500">
@@ -108,7 +108,7 @@ export default function MessageHistoryPage() {
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold ${
                               m.direction === "INBOUND"
-                                ? "bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300"
+                                ? "bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
                                 : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                             }`}
                           >
@@ -133,7 +133,7 @@ export default function MessageHistoryPage() {
                         </td>
                         <td className="px-4 py-3 max-w-md truncate text-slate-700 dark:text-slate-300">
                           {m.fileName && (
-                            <span className="inline-flex items-center gap-1 text-sky-600 mr-1.5 font-medium">
+                            <span className="inline-flex items-center gap-1 text-[#B26CFF] mr-1.5 font-medium">
                               <FileText className="w-3 h-3" /> {m.fileName}
                             </span>
                           )}
