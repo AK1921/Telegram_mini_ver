@@ -338,6 +338,14 @@ export default function InboxPage() {
 
   const telegramRecipients = conversations.filter((c) => c.telegramChatId || !String(c.contactPhone || "").startsWith("+"));
 
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-sm text-slate-500">
+        Loading Telegram Shared Inbox...
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       <Sidebar user={user} />
