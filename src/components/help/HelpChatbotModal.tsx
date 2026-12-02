@@ -29,7 +29,7 @@ export function HelpChatbotModal() {
   const [credStatus, setCredStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [credSaving, setCredSaving] = useState(false);
 
-  if (pathname?.startsWith("/call/") || pathname?.startsWith("/checkout/")) {
+  if (pathname?.startsWith("/call/") || pathname?.startsWith("/checkout/") || pathname === "/inbox") {
     return null;
   }
 
