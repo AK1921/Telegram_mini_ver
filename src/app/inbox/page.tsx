@@ -342,7 +342,7 @@ export default function InboxPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       <Sidebar user={user} />
 
-      <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0 h-screen">
+      <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0 h-[100dvh]">
         <Header user={user} />
 
         <div className="flex-1 flex overflow-hidden">
@@ -791,7 +791,7 @@ export default function InboxPage() {
               {/* Input Bar (extra right padding so floating Assistant button never overlaps Send) */}
               <form
                 onSubmit={handleSendMessage}
-                className="p-4 pr-20 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2"
+                className="p-2.5 sm:p-4 sm:pr-20 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-1.5 sm:gap-2"
               >
                 <input
                   ref={fileInputRef}
@@ -820,8 +820,8 @@ export default function InboxPage() {
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Write a Telegram reply or attach any file..."
-                  className="flex-1 px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-[#B26CFF] outline-none"
+                  placeholder="Write a reply..."
+                  className="flex-1 min-w-0 px-3 sm:px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-[#B26CFF] outline-none"
                 />
                 <button
                   type="submit"

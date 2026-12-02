@@ -89,7 +89,54 @@ export default function MessageHistoryPage() {
             ) : messages.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">No messages found.</div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+                {messages.map((m) => (
+                  <div key={m.id} className="p-4 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold ${
+                          m.direction === "INBOUND"
+                            ? "bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300"
+                            : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                        }`}
+                      >
+                        {m.direction === "INBOUND" ? (
+                          <ArrowDownLeft className="w-3 h-3" />
+                        ) : (
+                          <ArrowUpRight className="w-3 h-3" />
+                        )}
+                        {m.direction}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
+                          m.status === "FAILED" ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        {m.status}
+                      </span>
+                    </div>
+                    <p className="font-bold text-slate-900 dark:text-white">
+                      {m.contact?.name || "Subscriber"}{" "}
+                      <span className="font-mono font-normal text-[11px] text-slate-400">
+                        ({m.contact?.telegramChatId || m.contact?.phoneNumber})
+                      </span>
+                    </p>
+                    <p className="text-slate-700 dark:text-slate-300 break-words">
+                      {m.fileName && (
+                        <span className="inline-flex items-center gap-1 text-[#B26CFF] mr-1.5 font-medium">
+                          <FileText className="w-3 h-3" /> {m.fileName}
+                        </span>
+                      )}
+                      {m.body}
+                    </p>
+                    <p className="text-[11px] text-slate-400">{new Date(m.createdAt).toLocaleString()}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase">
                     <tr>
@@ -158,6 +205,7 @@ export default function MessageHistoryPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
 
             {pagination && pagination.totalPages > 1 && (

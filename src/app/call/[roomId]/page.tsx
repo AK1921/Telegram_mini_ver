@@ -166,19 +166,17 @@ export default function PortalCallPage() {
             setCallState("ENDED");
           } else if (sig.signalType === "ACCEPT") {
             setCallState((prev) => (prev === "CONNECTED" ? prev : "CONNECTING"));
-          } else if (sig.signalType === "OFFER" && isSubscriber && payload.sdp) {
+          } else if (sig.signalType === "OFFER" && payload.sdp) {
             await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
             await flushIce();
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             await sendSignal("ANSWER", { sdp: answer });
             setCallState("CONNECTED");
-          } else if (sig.signalType === "ANSWER" && !isSubscriber && payload.sdp) {
-            if (!pc.currentRemoteDescription) {
-              await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-              await flushIce();
-              setCallState("CONNECTED");
-            }
+          } else if (sig.signalType === "ANSWER" && payload.sdp) {
+            await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+            await flushIce();
+            setCallState("CONNECTED");
           } else if (sig.signalType === "ICE" && payload.candidate) {
             if (pc.remoteDescription) {
               await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)).catch(() => {});
@@ -216,7 +214,9 @@ export default function PortalCallPage() {
         signalTimer = setInterval(pollSignals, 1200);
       })
       .catch((err) => {
-        setMediaError(err.message || "Microphone/camera permission denied");
+        setMediaError(
+          `${err.message || "Microphone/camera permission denied"}. On Android: close any floating bubbles/overlays or tap ⋮ → Open in Chrome, then tap Retry.`
+        );
         signalTimer = setInterval(pollSignals, 1500);
       });
 
@@ -325,6 +325,26 @@ export default function PortalCallPage() {
       recorderRef.current.stop();
     }
     setIsRecording(false);
+  };
+
+  const handleRetryMedia = async () => {
+    setMediaError("");
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+      setStream(s);
+      if (localVideoRef.current) localVideoRef.current.srcObject = s;
+      const pc = pcRef.current;
+      if (pc) {
+        s.getTracks().forEach((track) => pc.addTrack(track, s));
+        const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: isVideo });
+        await pc.setLocalDescription(offer);
+        await sendSignal("OFFER", { sdp: offer });
+      }
+    } catch (err: any) {
+      setMediaError(
+        `${err?.message || "Permission denied"}. Close any floating bubbles/overlays or tap ⋮ → Open in Chrome.`
+      );
+    }
   };
 
   const toggleMic = () => {
@@ -475,9 +495,16 @@ export default function PortalCallPage() {
             )}
 
             {mediaError && (
-              <p className="text-xs text-amber-400 bg-amber-950/50 border border-amber-800 rounded-xl p-2.5">
-                {mediaError}
-              </p>
+              <div className="text-xs text-amber-300 bg-amber-950/50 border border-amber-800 rounded-xl p-3 space-y-2">
+                <p>{mediaError}</p>
+                <button
+                  type="button"
+                  onClick={handleRetryMedia}
+                  className="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+                >
+                  Retry Mic / Camera Permission
+                </button>
+              </div>
             )}
 
             {!isSubscriber && (

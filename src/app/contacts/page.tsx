@@ -550,15 +550,15 @@ export default function ContactsPage() {
       <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
         <Header user={user} />
 
-        <main className="flex-1 p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-5 max-w-7xl mx-auto w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                <Users className="w-6 h-6 text-[#B26CFF]" />
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                <Users className="w-5 h-5 sm:w-6 sm:h-6 text-[#B26CFF] shrink-0" />
                 Telegram Subscribers &amp; Contacts
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Select multiple subscribers to send files/messages at once, delete old test contacts, or open live chat &amp; calls.
+                Select subscribers to send files/messages, edit details, or start voice &amp; video calls.
               </p>
             </div>
             <button
@@ -566,7 +566,7 @@ export default function ContactsPage() {
                 setCreateResult(null);
                 setIsNewOpen(true);
               }}
-              className="px-4 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm"
+              className="w-full sm:w-auto justify-center px-4 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm shrink-0"
             >
               <UserPlus className="w-4 h-4" /> Add Subscriber
             </button>
@@ -657,7 +657,102 @@ export default function ContactsPage() {
             ) : contacts.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">No subscribers found.</div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* Mobile Android-Style Card View */}
+              <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+                {contacts.map((c) => {
+                  const hasTg = Boolean(c.telegramChatId);
+                  const inviteUrl = botUsername ? `https://t.me/${botUsername}?start=link_${c.id}` : "";
+                  return (
+                    <div key={c.id} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <input
+                            type="checkbox"
+                            className="mt-1"
+                            checked={selectedIds.includes(c.id)}
+                            onChange={() => toggleSelect(c.id)}
+                          />
+                          <div className="min-w-0">
+                            <p className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                              {c.name}
+                              {c.telegramUsername && (
+                                <span className="ml-1.5 text-xs text-[#B26CFF] font-normal">@{c.telegramUsername}</span>
+                              )}
+                            </p>
+                            <p className="text-xs font-mono text-slate-500 truncate mt-0.5">{c.phoneNumber}</p>
+                            {c.telegramChatId && (
+                              <p className="text-[11px] font-mono text-[#B26CFF]">Chat ID: {c.telegramChatId}</p>
+                            )}
+                          </div>
+                        </div>
+                        {hasTg ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-semibold shrink-0">
+                            <CheckCircle2 className="w-3 h-3" /> Connected
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-semibold shrink-0">
+                            Pending
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          onClick={() => openChatDrawer(c)}
+                          className="flex-1 min-w-[90px] py-2 px-3 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" /> Chat
+                        </button>
+                        <button
+                          onClick={() => handleStartCall("VOICE", c)}
+                          className="py-2 px-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-semibold inline-flex items-center gap-1"
+                        >
+                          <Phone className="w-3.5 h-3.5" /> Call
+                        </button>
+                        <button
+                          onClick={() => handleStartCall("VIDEO", c)}
+                          className="py-2 px-3 bg-purple-50 dark:bg-purple-950/40 text-[#7c3aed] dark:text-[#B26CFF] rounded-xl text-xs font-semibold inline-flex items-center gap-1"
+                        >
+                          <Video className="w-3.5 h-3.5" /> Video
+                        </button>
+                        <button
+                          onClick={() => setHistoryContact(c)}
+                          title="Call History"
+                          className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl inline-flex items-center"
+                        >
+                          <History className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => openEditModal(c)}
+                          title="Edit"
+                          className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl inline-flex items-center"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteSubscriber(c.id)}
+                          title="Delete"
+                          className="p-2 bg-rose-50 dark:bg-rose-950/40 text-rose-600 rounded-xl inline-flex items-center"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                        {!hasTg && inviteUrl && (
+                          <button
+                            onClick={() => navigator.clipboard.writeText(inviteUrl)}
+                            className="w-full py-1.5 px-3 bg-amber-50 text-amber-800 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1"
+                          >
+                            <Copy className="w-3.5 h-3.5" /> Copy Invite Link
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 uppercase">
                     <tr>
@@ -767,6 +862,7 @@ export default function ContactsPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
 

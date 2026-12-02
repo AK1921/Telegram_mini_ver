@@ -169,7 +169,7 @@ export default function FilesPage() {
               <button
                 type="submit"
                 disabled={sending || !selectedFile || (!selectedContactId && !manualTarget.trim())}
-                className="px-5 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold flex items-center gap-2 disabled:opacity-50"
+                className="w-full sm:w-auto justify-center px-5 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold flex items-center gap-2 disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 {sending ? "Sending..." : "Send File"}
@@ -178,7 +178,7 @@ export default function FilesPage() {
           </form>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 font-bold text-sm">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 font-bold text-sm">
               File &amp; Media Transfer Log
             </div>
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -186,17 +186,17 @@ export default function FilesPage() {
                 <p className="p-6 text-sm text-slate-500">No files or media transferred yet.</p>
               ) : (
                 files.map((f) => (
-                  <div key={f.id} className="px-6 py-4 flex items-center justify-between gap-4 text-xs">
-                    <div>
-                      <p className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                        <FileText className="w-4 h-4 text-[#B26CFF]" />
-                        {f.fileName || f.mediaUrl || "Media Attachment"}
+                  <div key={f.id} className="p-4 sm:px-6 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
+                        <FileText className="w-4 h-4 text-[#B26CFF] shrink-0" />
+                        <span className="truncate">{f.fileName || f.mediaUrl || "Media Attachment"}</span>
                       </p>
-                      <p className="text-slate-500 mt-0.5">
+                      <p className="text-slate-500 mt-0.5 break-words">
                         To: {f.contact?.name} ({f.contact?.telegramChatId || f.contact?.phoneNumber}) • {f.body}
                       </p>
                     </div>
-                    <span className="text-slate-400">{new Date(f.createdAt).toLocaleString()}</span>
+                    <span className="text-[11px] text-slate-400 shrink-0">{new Date(f.createdAt).toLocaleString()}</span>
                   </div>
                 ))
               )}

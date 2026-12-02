@@ -272,15 +272,18 @@ export default function SettingsPage() {
               <h2 className="font-bold text-sm flex items-center gap-2">
                 <Building2 className="w-4 h-4 text-[#B26CFF]" /> Company / Workspace Name
               </h2>
-              <div className="flex gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <input
                   type="text"
                   required
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="flex-1 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
+                  className="flex-1 min-w-0 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
                 />
-                <button type="submit" className="px-5 py-2.5 bg-[#B26CFF] text-white rounded-xl text-xs font-semibold">
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto shrink-0 px-5 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold"
+                >
                   Save Company Name
                 </button>
               </div>

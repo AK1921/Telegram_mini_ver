@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { X, Send, Sparkles, BookOpen, ExternalLink, HelpCircle, Mic, MicOff, Lock } from "lucide-react";
 import Link from "next/link";
 import { clearCachedPortalUser } from "@/lib/client-session";
@@ -15,6 +16,7 @@ interface AssistantMsg {
 }
 
 export function HelpChatbotModal() {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,6 +28,10 @@ export function HelpChatbotModal() {
   const [credConfirmPass, setCredConfirmPass] = useState("");
   const [credStatus, setCredStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [credSaving, setCredSaving] = useState(false);
+
+  if (pathname?.startsWith("/call/") || pathname?.startsWith("/checkout/")) {
+    return null;
+  }
 
   const [messages, setMessages] = useState<AssistantMsg[]>([
     {

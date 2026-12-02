@@ -8,11 +8,35 @@ import crypto from "crypto";
 const RECORDINGS_DIR = path.join(process.cwd(), "public", "uploads", "recordings");
 
 export async function GET(req: NextRequest) {
+  const url = new URL(req.url);
+  const fileId = url.searchParams.get("file");
+
+  // Stream recording audio/video directly from PostgreSQL (survives Render ephemeral restarts)
+  if (fileId) {
+    const rec = await prisma.callRecording.findUnique({
+      where: { id: fileId },
+      select: { fileData: true, filePath: true, mimeType: true },
+    });
+    if (!rec) {
+      return NextResponse.json({ error: "Recording not found" }, { status: 404 });
+    }
+    if (rec.fileData) {
+      return new NextResponse(new Uint8Array(rec.fileData), {
+        status: 200,
+        headers: {
+          "Content-Type": rec.mimeType || "video/webm",
+          "Content-Length": String(rec.fileData.length),
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
+    }
+    return NextResponse.json({ error: "Recording media unavailable" }, { status: 404 });
+  }
+
   const auth = await requireAuth(req);
   if ("response" in auth) return auth.response;
   const { user } = auth;
 
-  const url = new URL(req.url);
   const contactId = url.searchParams.get("contactId");
   const contactName = url.searchParams.get("contactName");
 
@@ -27,6 +51,20 @@ export async function GET(req: NextRequest) {
 
   const recordings = await prisma.callRecording.findMany({
     where,
+    select: {
+      id: true,
+      organizationId: true,
+      roomId: true,
+      contactId: true,
+      contactName: true,
+      mode: true,
+      durationSeconds: true,
+      discussionSummary: true,
+      filePath: true,
+      mimeType: true,
+      fileSizeBytes: true,
+      createdAt: true,
+    },
     orderBy: { createdAt: "desc" },
     take: 100,
   });
@@ -55,17 +93,18 @@ export async function POST(req: NextRequest) {
 
     const mimeType = file.type || (mode === "VIDEO" ? "video/webm" : "audio/webm");
     const ext = mimeType.includes("mp4") ? "mp4" : mimeType.includes("ogg") ? "ogg" : "webm";
-    const fileId = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
+    const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
 
-    await fs.mkdir(RECORDINGS_DIR, { recursive: true });
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const destPath = path.join(RECORDINGS_DIR, fileId);
-    await fs.writeFile(destPath, buffer);
 
-    const publicUrl = `/uploads/recordings/${fileId}`;
+    // Best-effort local disk write (optional)
+    try {
+      await fs.mkdir(RECORDINGS_DIR, { recursive: true });
+      await fs.writeFile(path.join(RECORDINGS_DIR, fileName), buffer);
+    } catch {}
 
-    const recording = await prisma.callRecording.create({
+    const created = await prisma.callRecording.create({
       data: {
         organizationId: user.organizationId,
         roomId,
@@ -74,9 +113,30 @@ export async function POST(req: NextRequest) {
         mode,
         durationSeconds,
         discussionSummary: discussionSummary || `${mode === "VIDEO" ? "Video" : "Audio"} call with ${contactName}`,
-        filePath: publicUrl,
+        filePath: "",
+        fileData: buffer,
         mimeType,
         fileSizeBytes: buffer.length,
+      },
+    });
+
+    const publicUrl = `/api/calls/recordings?file=${created.id}`;
+    const recording = await prisma.callRecording.update({
+      where: { id: created.id },
+      data: { filePath: publicUrl },
+      select: {
+        id: true,
+        organizationId: true,
+        roomId: true,
+        contactId: true,
+        contactName: true,
+        mode: true,
+        durationSeconds: true,
+        discussionSummary: true,
+        filePath: true,
+        mimeType: true,
+        fileSizeBytes: true,
+        createdAt: true,
       },
     });
 
@@ -104,13 +164,6 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Recording not found" }, { status: 404 });
   }
 
-  // Delete physical file safely if inside recordings dir
-  try {
-    const filename = path.basename(existing.filePath);
-    await fs.unlink(path.join(RECORDINGS_DIR, filename));
-  } catch {}
-
   await prisma.callRecording.delete({ where: { id: existing.id } });
   return NextResponse.json({ success: true });
 }
-

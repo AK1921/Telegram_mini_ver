@@ -380,6 +380,7 @@ model CallRecording {
   durationSeconds   Int      @default(0)
   discussionSummary String   @default("")
   filePath          String
+  fileData          Bytes?
   mimeType          String   @default("video/webm")
   fileSizeBytes     Int      @default(0)
   createdAt         DateTime @default(now())

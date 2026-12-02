@@ -32,11 +32,11 @@ export default function AuditLogsPage() {
       <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
         <Header user={user} />
 
-        <main className="flex-1 p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
-          <div className="flex items-center justify-between">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 space-y-5 max-w-7xl mx-auto w-full">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                <ShieldAlert className="w-6 h-6 text-[#B26CFF]" />
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                <ShieldAlert className="w-5 h-5 sm:w-6 sm:h-6 text-[#B26CFF] shrink-0" />
                 Security &amp; Compliance Audit Logs
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -54,7 +54,26 @@ export default function AuditLogsPage() {
             {loading ? (
               <div className="p-8 text-center text-sm text-slate-500">Loading audit logs...</div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+                {logs.map((log) => (
+                  <div key={log.id} className="p-4 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#B26CFF] font-mono">{log.action}</span>
+                      <span className="text-[11px] text-slate-400">
+                        {new Date(log.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="font-medium text-slate-800 dark:text-slate-200">
+                      {log.userEmail || "System"} • <span className="text-slate-500">{log.entityType}</span>
+                    </p>
+                    <p className="font-mono text-[11px] text-slate-500 break-all">{log.detailsJson}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400 font-semibold bg-slate-50/50 dark:bg-slate-900/50">
@@ -84,6 +103,7 @@ export default function AuditLogsPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
 
             {pagination && pagination.totalPages > 1 && (
