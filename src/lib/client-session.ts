@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 
 let cachedUser: any = null;
 let cachedAt = 0;
+let inflightUserFetch: Promise<any> | null = null;
 let cachedUnread = 0;
 let cachedSubscribers: number | null = null;
 let cachedStatsAt = 0;
 const CACHE_TTL_MS = 60_000;
-const STATS_TTL_MS = 15_000;
+const STATS_TTL_MS = 20_000;
 
 export function clearCachedPortalUser() {
   cachedUser = null;
   cachedAt = 0;
+  inflightUserFetch = null;
   cachedUnread = 0;
   cachedSubscribers = null;
   cachedStatsAt = 0;
@@ -32,10 +34,24 @@ export function setCachedSidebarStats(unreadTotal: number, subscriberTotal: numb
   cachedStatsAt = Date.now();
 }
 
+async function fetchPortalUserOnce() {
+  if (!inflightUserFetch) {
+    inflightUserFetch = fetch("/api/auth/me")
+      .then((res) => {
+        if (!res.ok) throw new Error("Unauthorized");
+        return res.json();
+      })
+      .finally(() => {
+        inflightUserFetch = null;
+      });
+  }
+  return inflightUserFetch;
+}
+
 /**
  * Fast, isolated client session hook.
- * Returns cached user immediately across sidebar navigations (eliminating serial auth waterfalls)
- * while revalidating in the background.
+ * Returns cached user immediately across sidebar navigations and skips redundant
+ * network calls while cache is fresh, deduplicating concurrent /api/auth/me calls.
  */
 export function usePortalUser() {
   const router = useRouter();
@@ -47,12 +63,13 @@ export function usePortalUser() {
   useEffect(() => {
     let active = true;
     const isFresh = cachedUser && Date.now() - cachedAt < CACHE_TTL_MS;
+    if (isFresh) {
+      setUser(cachedUser);
+      setAuthLoading(false);
+      return;
+    }
 
-    fetch("/api/auth/me")
-      .then((res) => {
-        if (!res.ok) throw new Error("Unauthorized");
-        return res.json();
-      })
+    fetchPortalUserOnce()
       .then((data) => {
         if (!active) return;
         if (!data.user) {
@@ -67,10 +84,8 @@ export function usePortalUser() {
       })
       .catch(() => {
         if (!active) return;
-        if (!isFresh) {
-          clearCachedPortalUser();
-          router.push("/login");
-        }
+        clearCachedPortalUser();
+        router.push("/login");
       });
 
     return () => {

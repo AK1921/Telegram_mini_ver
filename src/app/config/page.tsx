@@ -187,7 +187,7 @@ export default function BotConfigPage() {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex">
         <Sidebar user={user} />
-        <div className="flex-1 lg:pl-64 flex flex-col">
+        <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
           <Header user={user} />
           <main className="p-8 flex items-center justify-center flex-1">
             <div className="max-w-md bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900 rounded-2xl p-6 text-center space-y-3">
@@ -206,7 +206,7 @@ export default function BotConfigPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex">
       <Sidebar user={user} />
-      <div className="flex-1 lg:pl-64 flex flex-col">
+      <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
         <Header user={user} />
 
         <main className="p-6 max-w-5xl w-full mx-auto space-y-6">

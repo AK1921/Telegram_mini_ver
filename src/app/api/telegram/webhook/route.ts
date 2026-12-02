@@ -29,6 +29,9 @@ export async function POST(req: NextRequest) {
     }
 
     const update: TelegramUpdate = await req.json();
+    if (typeof update.update_id === "number" && update.update_id <= config.lastUpdateId) {
+      return NextResponse.json({ ok: true, deduplicated: true });
+    }
     const result = await processTelegramUpdate(config.organizationId, update);
 
     if (update.update_id > config.lastUpdateId) {

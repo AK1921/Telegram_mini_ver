@@ -24,109 +24,130 @@ export async function GET(req: NextRequest) {
     startDate.setDate(now.getDate() - 7);
   }
 
-  // Organization info
-  const org = await prisma.organization.findUnique({
-    where: { id: user.organizationId },
-    include: {
-      whatsappConfig: {
-        select: {
-          isLiveMode: true,
-          displayPhoneNumber: true,
-          apiVersion: true,
+  // Run all independent dashboard queries in parallel for fast response
+  const [
+    org,
+    outboundStatusGroups,
+    categoryGroups,
+    templateGroups,
+    activeConversations,
+    telegramSubscribers,
+    filesSent,
+    publishedBots,
+    recentMessages,
+    templates,
+    totalActivity,
+    recentActivity,
+  ] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { id: user.organizationId },
+      include: {
+        whatsappConfig: {
+          select: {
+            isLiveMode: true,
+            displayPhoneNumber: true,
+            apiVersion: true,
+          },
         },
       },
-    },
-  });
+    }),
+    prisma.message.groupBy({
+      by: ["status"],
+      where: { organizationId: user.organizationId, direction: "OUTBOUND" },
+      _count: { _all: true },
+    }),
+    prisma.message.groupBy({
+      by: ["pricingCategory"],
+      where: { organizationId: user.organizationId },
+      _count: { _all: true },
+    }),
+    prisma.template.groupBy({
+      by: ["status"],
+      where: { organizationId: user.organizationId },
+      _count: { _all: true },
+    }),
+    prisma.conversation.count({
+      where: { organizationId: user.organizationId, status: "OPEN" },
+    }),
+    prisma.contact.count({
+      where: { organizationId: user.organizationId, telegramChatId: { not: null } },
+    }),
+    prisma.message.count({
+      where: {
+        organizationId: user.organizationId,
+        OR: [
+          { type: "DOCUMENT" },
+          { type: "IMAGE" },
+          { type: "AUDIO" },
+          { type: "VIDEO" },
+          { fileName: { not: null } },
+        ],
+      },
+    }),
+    prisma.chatbotFlow.count({
+      where: { organizationId: user.organizationId, isPublished: true },
+    }),
+    prisma.message.findMany({
+      where: {
+        organizationId: user.organizationId,
+        direction: "OUTBOUND",
+        createdAt: { gte: startDate },
+      },
+      select: {
+        id: true,
+        status: true,
+        pricingCategory: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.template.findMany({
+      where: { organizationId: user.organizationId },
+      select: {
+        id: true,
+        name: true,
+        category: true,
+        status: true,
+        _count: { select: { messages: true } },
+      },
+      take: 5,
+    }),
+    prisma.message.count({
+      where: { organizationId: user.organizationId },
+    }),
+    prisma.message.findMany({
+      where: { organizationId: user.organizationId },
+      include: { contact: { select: { name: true, phoneNumber: true } } },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+  ]);
 
-  // KPI aggregates
-  const totalSent = await prisma.message.count({
-    where: { organizationId: user.organizationId, direction: "OUTBOUND" },
-  });
+  const statusCountMap = Object.fromEntries(
+    outboundStatusGroups.map((g) => [g.status, g._count._all])
+  );
+  const totalSent = outboundStatusGroups.reduce((acc, g) => acc + g._count._all, 0);
+  const totalRead = statusCountMap["READ"] || 0;
+  const totalDelivered = (statusCountMap["DELIVERED"] || 0) + totalRead;
+  const totalFailed = statusCountMap["FAILED"] || 0;
 
-  const totalDelivered = await prisma.message.count({
-    where: {
-      organizationId: user.organizationId,
-      direction: "OUTBOUND",
-      status: { in: ["DELIVERED", "READ"] },
-    },
-  });
-
-  const totalRead = await prisma.message.count({
-    where: {
-      organizationId: user.organizationId,
-      direction: "OUTBOUND",
-      status: "READ",
-    },
-  });
-
-  const totalFailed = await prisma.message.count({
-    where: {
-      organizationId: user.organizationId,
-      direction: "OUTBOUND",
-      status: "FAILED",
-    },
-  });
-
+  const templateStatusMap = Object.fromEntries(
+    templateGroups.map((g) => [g.status, g._count._all])
+  );
   const templateCounts = {
-    approved: await prisma.template.count({
-      where: { organizationId: user.organizationId, status: "APPROVED" },
-    }),
-    pending: await prisma.template.count({
-      where: { organizationId: user.organizationId, status: "PENDING" },
-    }),
-    rejected: await prisma.template.count({
-      where: { organizationId: user.organizationId, status: "REJECTED" },
-    }),
+    approved: templateStatusMap["APPROVED"] || 0,
+    pending: templateStatusMap["PENDING"] || 0,
+    rejected: templateStatusMap["REJECTED"] || 0,
   };
 
-  const activeConversations = await prisma.conversation.count({
-    where: { organizationId: user.organizationId, status: "OPEN" },
-  });
-
-  const telegramSubscribers = await prisma.contact.count({
-    where: { organizationId: user.organizationId, telegramChatId: { not: null } },
-  });
-
-  const filesSent = await prisma.message.count({
-    where: {
-      organizationId: user.organizationId,
-      OR: [{ type: "DOCUMENT" }, { type: "IMAGE" }, { type: "AUDIO" }, { type: "VIDEO" }, { fileName: { not: null } }],
-    },
-  });
-
-  const publishedBots = await prisma.chatbotFlow.count({
-    where: { organizationId: user.organizationId, isPublished: true },
-  });
-
-  // Category counts
-  const marketingCount = await prisma.message.count({
-    where: { organizationId: user.organizationId, pricingCategory: "MARKETING" },
-  });
-  const utilityCount = await prisma.message.count({
-    where: { organizationId: user.organizationId, pricingCategory: "UTILITY" },
-  });
-  const authCount = await prisma.message.count({
-    where: { organizationId: user.organizationId, pricingCategory: "AUTHENTICATION" },
-  });
-  const serviceCount = await prisma.message.count({
-    where: { organizationId: user.organizationId, pricingCategory: "SERVICE" },
-  });
-
-  // Recent messages for timeline chart (grouped by day)
-  const recentMessages = await prisma.message.findMany({
-    where: {
-      organizationId: user.organizationId,
-      direction: "OUTBOUND",
-      createdAt: { gte: startDate },
-    },
-    select: {
-      id: true,
-      status: true,
-      pricingCategory: true,
-      createdAt: true,
-    },
-    orderBy: { createdAt: "asc" },
-  });
+  const categoryCountMap = Object.fromEntries(
+    categoryGroups.map((g) => [g.pricingCategory || "SERVICE", g._count._all])
+  );
+  const marketingCount = categoryCountMap["MARKETING"] || 0;
+  const utilityCount = categoryCountMap["UTILITY"] || 0;
+  const authCount = categoryCountMap["AUTHENTICATION"] || 0;
+  const serviceCount = categoryCountMap["SERVICE"] || 0;
 
   // Group by date (YYYY-MM-DD)
   const timelineMap: Record<string, { date: string; sent: number; delivered: number; read: number; failed: number; marketing: number; utility: number; service: number }> = {};
@@ -145,31 +166,6 @@ export async function GET(req: NextRequest) {
     else timelineMap[dStr].service += 1;
   }
   const timeline = Object.values(timelineMap);
-
-  // Top templates
-  const templates = await prisma.template.findMany({
-    where: { organizationId: user.organizationId },
-    select: {
-      id: true,
-      name: true,
-      category: true,
-      status: true,
-      _count: { select: { messages: true } },
-    },
-    take: 5,
-  });
-
-  // Recent activity logs (paginated)
-  const totalActivity = await prisma.message.count({
-    where: { organizationId: user.organizationId },
-  });
-  const recentActivity = await prisma.message.findMany({
-    where: { organizationId: user.organizationId },
-    include: { contact: { select: { name: true, phoneNumber: true } } },
-    orderBy: { createdAt: "desc" },
-    skip: (page - 1) * limit,
-    take: limit,
-  });
 
   // Calculate estimated spend
   const estimatedSpend =

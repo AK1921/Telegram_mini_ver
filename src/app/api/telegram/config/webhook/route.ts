@@ -46,6 +46,8 @@ export async function POST(req: NextRequest) {
     if (action === "commands") {
       const ok = await provider.setMyCommands([
         { command: "start", description: "Start interacting with the bot" },
+        { command: "call", description: "Call Portal Support (Voice)" },
+        { command: "videocall", description: "Video Call Portal Support" },
         { command: "help", description: "Show available commands" },
         { command: "status", description: "Check latest updates" },
       ]);

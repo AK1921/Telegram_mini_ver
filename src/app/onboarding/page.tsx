@@ -36,7 +36,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       <Sidebar user={user} />
 
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
         <Header user={user} />
 
         <main className="flex-1 p-6 md:p-8 space-y-8 max-w-5xl mx-auto w-full">

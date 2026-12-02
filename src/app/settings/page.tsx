@@ -6,11 +6,24 @@ import { Header } from "@/components/layout/Header";
 import { clearCachedPortalUser, usePortalUser } from "@/lib/client-session";
 import { Building2, Lock, Users, CheckCircle2, AlertCircle, Trash2, UserPlus, UserCog } from "lucide-react";
 
+const COUNTRY_PREFIXES = [
+  { code: "+91", label: "🇮🇳 +91" },
+  { code: "+1", label: "🇺🇸 +1" },
+  { code: "+44", label: "🇬🇧 +44" },
+  { code: "+971", label: "🇦🇪 +971" },
+  { code: "+61", label: "🇦🇺 +61" },
+  { code: "+65", label: "🇸🇬 +65" },
+  { code: "+49", label: "🇩🇪 +49" },
+  { code: "+81", label: "🇯🇵 +81" },
+];
+
 export default function SettingsPage() {
   const { user } = usePortalUser();
   const [companyName, setCompanyName] = useState("");
   const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
+  const [profilePrefix, setProfilePrefix] = useState("+91");
+  const [profilePhone, setProfilePhone] = useState("");
   const [teamUsers, setTeamUsers] = useState<any[]>([]);
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -35,6 +48,16 @@ export default function SettingsPage() {
       setCompanyName(data.organization?.name || "");
       setProfileName(data.profile?.name || user?.name || "");
       setProfileEmail(data.profile?.email || user?.email || "");
+      const rawPhone = String(data.profile?.phoneNumber || "");
+      if (rawPhone) {
+        const matched = COUNTRY_PREFIXES.find((p) => rawPhone.startsWith(p.code));
+        if (matched) {
+          setProfilePrefix(matched.code);
+          setProfilePhone(rawPhone.slice(matched.code.length));
+        } else {
+          setProfilePhone(rawPhone);
+        }
+      }
       setTeamUsers(data.users || []);
     }
   };
@@ -46,10 +69,21 @@ export default function SettingsPage() {
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setBanner(null);
+    const cleanPhone = profilePhone.trim();
+    const fullPhone = cleanPhone
+      ? cleanPhone.startsWith("+")
+        ? cleanPhone
+        : `${profilePrefix}${cleanPhone.replace(/\D/g, "")}`
+      : "";
     const res = await fetch("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "update_profile", name: profileName, email: profileEmail }),
+      body: JSON.stringify({
+        action: "update_profile",
+        name: profileName,
+        email: profileEmail,
+        phoneNumber: fullPhone,
+      }),
     });
     const data = await res.json();
     if (!res.ok) setBanner({ type: "error", text: data.error });
@@ -155,7 +189,7 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex">
       <Sidebar user={user} />
-      <div className="flex-1 lg:pl-64 flex flex-col">
+      <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
         <Header user={user} />
         <main className="p-6 max-w-5xl w-full mx-auto space-y-6">
           <div>
@@ -184,9 +218,9 @@ export default function SettingsPage() {
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4"
           >
             <h2 className="font-bold text-sm flex items-center gap-2">
-              <UserCog className="w-4 h-4 text-[#B26CFF]" /> Account Profile (Name &amp; Email)
+              <UserCog className="w-4 h-4 text-[#B26CFF]" /> Account Profile (Name, Email &amp; Phone)
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               <input
                 type="text"
                 required
@@ -203,6 +237,26 @@ export default function SettingsPage() {
                 placeholder="Email Address"
                 className="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
               />
+              <div className="flex rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden">
+                <select
+                  value={profilePrefix}
+                  onChange={(e) => setProfilePrefix(e.target.value)}
+                  className="px-2 py-2.5 bg-transparent border-r border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none"
+                >
+                  {COUNTRY_PREFIXES.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="tel"
+                  value={profilePhone}
+                  onChange={(e) => setProfilePhone(e.target.value)}
+                  placeholder="Phone Number"
+                  className="flex-1 min-w-0 px-3 py-2.5 bg-transparent text-sm font-mono outline-none"
+                />
+              </div>
               <button type="submit" className="px-5 py-2.5 bg-[#B26CFF] hover:bg-[#9b4dff] text-white rounded-xl text-xs font-semibold">
                 Save Profile
               </button>

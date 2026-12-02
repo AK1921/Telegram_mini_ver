@@ -2,8 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Send, Lock, Mail, ArrowRight, ShieldCheck, UserCheck, Headphones, ChevronDown, Eye, EyeOff } from "lucide-react";
+import { Send, Lock, Mail, ArrowRight, ShieldCheck, UserCheck, Headphones, ChevronDown, Eye, EyeOff, KeyRound, MessageCircle } from "lucide-react";
 import { clearCachedPortalUser } from "@/lib/client-session";
+
+const COUNTRY_PREFIXES = [
+  { code: "+91", label: "🇮🇳 +91" },
+  { code: "+1", label: "🇺🇸 +1" },
+  { code: "+44", label: "🇬🇧 +44" },
+  { code: "+971", label: "🇦🇪 +971" },
+  { code: "+61", label: "🇦🇺 +61" },
+  { code: "+65", label: "🇸🇬 +65" },
+  { code: "+49", label: "🇩🇪 +49" },
+  { code: "+81", label: "🇯🇵 +81" },
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,6 +25,15 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showDemo, setShowDemo] = useState(false);
+  const [loginTab, setLoginTab] = useState<"email" | "telegram">("email");
+  const [tgCountryCode, setTgCountryCode] = useState("+91");
+  const [tgIdentifier, setTgIdentifier] = useState("");
+  const [tgAuthId, setTgAuthId] = useState("");
+  const [tgCode, setTgCode] = useState("");
+  const [tg2faPassword, setTg2faPassword] = useState("");
+  const [tgName, setTgName] = useState("");
+  const [tgStep, setTgStep] = useState<"request" | "verify" | "2fa">("request");
+  const [tgInfo, setTgInfo] = useState("");
 
   useEffect(() => {
     const saved = typeof window !== "undefined" ? localStorage.getItem("tg_portal_email") : null;
@@ -66,6 +86,61 @@ export default function LoginPage() {
     handleLogin(demoEmail, "password123");
   };
 
+  const handleSendTelegramOtp = async () => {
+    setError("");
+    setTgInfo("");
+    setLoading(true);
+    try {
+      const clean = tgIdentifier.trim();
+      const fullPhone = clean.startsWith("+")
+        ? clean
+        : `${tgCountryCode}${clean.replace(/\D/g, "")}`;
+      const res = await fetch("/api/auth/telegram-otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneNumber: fullPhone }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to send code");
+      setTgAuthId(data.authId);
+      setTgStep("verify");
+      setTgInfo(data.message || "Verification code sent to your Telegram app.");
+    } catch (err: any) {
+      setError(err.message || "Could not send Telegram code");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyTelegramOtp = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      clearCachedPortalUser();
+      const res = await fetch("/api/auth/telegram-otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          tgStep === "2fa"
+            ? { authId: tgAuthId, password: tg2faPassword, is2FA: true, name: tgName }
+            : { authId: tgAuthId, code: tgCode, name: tgName }
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Invalid code");
+      if (data.requires2FA) {
+        setTgStep("2fa");
+        setTgInfo("Two-step verification is enabled. Enter your Telegram password.");
+        return;
+      }
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError(err.message || "Verification failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-purple-950 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-8 backdrop-blur-xl">
@@ -87,6 +162,173 @@ export default function LoginPage() {
           </div>
         )}
 
+        <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-6">
+          <button
+            type="button"
+            onClick={() => {
+              setLoginTab("email");
+              setError("");
+            }}
+            className={`py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+              loginTab === "email"
+                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            <Mail className="w-3.5 h-3.5" />
+            Email &amp; Password
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setLoginTab("telegram");
+              setError("");
+            }}
+            className={`py-2 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+              loginTab === "telegram"
+                ? "bg-white dark:bg-slate-900 text-[#7c3aed] dark:text-[#B26CFF] shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            Phone OTP
+          </button>
+        </div>
+
+        {loginTab === "telegram" ? (
+          <div className="space-y-4">
+            {tgInfo && (
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                {tgInfo}
+              </div>
+            )}
+
+            {tgStep === "request" ? (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Enter Phone Number
+                  </label>
+                  <div className="flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 overflow-hidden focus-within:ring-2 focus-within:ring-[#B26CFF]">
+                    <select
+                      value={tgCountryCode}
+                      onChange={(e) => setTgCountryCode(e.target.value)}
+                      className="px-2.5 py-2.5 bg-transparent border-r border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none"
+                    >
+                      {COUNTRY_PREFIXES.map((p) => (
+                        <option key={p.code} value={p.code}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="tel"
+                      value={tgIdentifier}
+                      onChange={(e) => setTgIdentifier(e.target.value)}
+                      placeholder="9876543210"
+                      className="flex-1 px-3 py-2.5 bg-transparent text-sm font-mono outline-none"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1.5">
+                    Select your country prefix and enter your Telegram phone number to receive a verification OTP.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={loading || !tgIdentifier.trim()}
+                  onClick={handleSendTelegramOtp}
+                  className="w-full py-3 bg-[#B26CFF] hover:bg-[#9b4dff] disabled:opacity-60 text-white font-semibold rounded-xl shadow-lg shadow-[#B26CFF]/25 transition-all flex items-center justify-center gap-2 text-sm"
+                >
+                  {loading ? "Sending OTP..." : "Send OTP to Telegram"}
+                  {!loading && <Send className="w-4 h-4" />}
+                </button>
+              </>
+            ) : tgStep === "verify" ? (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Telegram Verification Code
+                  </label>
+                  <div className="relative">
+                    <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                    <input
+                      type="text"
+                      value={tgCode}
+                      onChange={(e) => setTgCode(e.target.value)}
+                      placeholder="12345"
+                      maxLength={8}
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm tracking-widest font-mono focus:ring-2 focus:ring-[#B26CFF] outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Your Name (for new registration, optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={tgName}
+                    onChange={(e) => setTgName(e.target.value)}
+                    placeholder="e.g. Sai"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-[#B26CFF] outline-none"
+                  />
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTgStep("request");
+                      setTgCode("");
+                      setTgInfo("");
+                    }}
+                    className="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading || tgCode.trim().length < 4}
+                    onClick={handleVerifyTelegramOtp}
+                    className="flex-1 py-3 bg-[#B26CFF] hover:bg-[#9b4dff] disabled:opacity-60 text-white font-semibold rounded-xl shadow-lg shadow-[#B26CFF]/25 transition-all flex items-center justify-center gap-2 text-sm"
+                  >
+                    {loading ? "Verifying..." : "Verify & Sign In"}
+                    {!loading && <ArrowRight className="w-4 h-4" />}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Telegram Two-Step Verification Password
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                    <input
+                      type="password"
+                      value={tg2faPassword}
+                      onChange={(e) => setTg2faPassword(e.target.value)}
+                      placeholder="Enter your Telegram 2FA password"
+                      className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:ring-2 focus:ring-[#B26CFF] outline-none"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={loading || !tg2faPassword}
+                  onClick={handleVerifyTelegramOtp}
+                  className="w-full py-3 bg-[#B26CFF] hover:bg-[#9b4dff] disabled:opacity-60 text-white font-semibold rounded-xl shadow-lg shadow-[#B26CFF]/25 transition-all flex items-center justify-center gap-2 text-sm"
+                >
+                  {loading ? "Signing In..." : "Complete 2FA & Sign In"}
+                  {!loading && <ArrowRight className="w-4 h-4" />}
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -154,6 +396,7 @@ export default function LoginPage() {
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
+        )}
 
         <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
           <button

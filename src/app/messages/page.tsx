@@ -36,7 +36,7 @@ export default function MessageHistoryPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex">
       <Sidebar user={user} />
-      <div className="flex-1 lg:pl-64 flex flex-col">
+      <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
         <Header user={user} />
         <main className="p-6 max-w-6xl w-full mx-auto space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

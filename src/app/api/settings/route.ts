@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     }),
     prisma.user.findUnique({
       where: { id: user.userId },
-      select: { id: true, name: true, email: true, role: true },
+      select: { id: true, name: true, email: true, role: true, phoneNumber: true },
     }),
   ]);
 
@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     if (action === "update_profile") {
       const name = String(body.name || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
+      const phoneNumber = body.phoneNumber !== undefined ? String(body.phoneNumber || "").trim() : undefined;
 
       if (name.length < 2 || !email.includes("@")) {
         return NextResponse.json({ error: "Valid name (min 2 chars) and email are required" }, { status: 400 });
@@ -58,8 +59,12 @@ export async function POST(req: NextRequest) {
 
       const updated = await prisma.user.update({
         where: { id: user.userId },
-        data: { name, email },
-        select: { id: true, name: true, email: true, role: true, organizationId: true },
+        data: {
+          name,
+          email,
+          ...(phoneNumber !== undefined ? { phoneNumber: phoneNumber || null } : {}),
+        },
+        select: { id: true, name: true, email: true, role: true, phoneNumber: true, organizationId: true },
       });
 
       await prisma.auditLog.create({

@@ -187,3 +187,45 @@ export async function DELETE(req: NextRequest) {
 
   return NextResponse.json({ success: true, deletedCount: ids.length });
 }
+
+export async function PATCH(req: NextRequest) {
+  const auth = await requireAuth(req);
+  if ("response" in auth) return auth.response;
+  const { user } = auth;
+
+  try {
+    const body = await req.json();
+    const { id, name, phoneNumber, telegramChatId, telegramUsername, email, optInStatus } = body;
+
+    if (!id || !String(name || "").trim()) {
+      return NextResponse.json({ error: "Subscriber id and name are required" }, { status: 400 });
+    }
+
+    const existing = await prisma.contact.findFirst({
+      where: { id: String(id), organizationId: user.organizationId },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Subscriber not found" }, { status: 404 });
+    }
+
+    const updated = await prisma.contact.update({
+      where: { id: existing.id },
+      data: {
+        name: String(name).trim(),
+        ...(phoneNumber !== undefined ? { phoneNumber: String(phoneNumber).trim() || existing.phoneNumber } : {}),
+        ...(telegramChatId !== undefined
+          ? { telegramChatId: String(telegramChatId).trim() || null }
+          : {}),
+        ...(telegramUsername !== undefined
+          ? { telegramUsername: String(telegramUsername).replace(/^@/, "").trim() || null }
+          : {}),
+        ...(email !== undefined ? { email: String(email).trim() || null } : {}),
+        ...(optInStatus !== undefined ? { optInStatus: String(optInStatus) } : {}),
+      },
+    });
+
+    return NextResponse.json({ success: true, contact: updated });
+  } catch (error: any) {
+    return NextResponse.json({ error: error?.message || "Failed to update subscriber" }, { status: 500 });
+  }
+}

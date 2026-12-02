@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   LogOut,
   X,
+  Smartphone,
 } from "lucide-react";
 
 export function Sidebar({ user }: { user: any }) {
@@ -128,6 +129,7 @@ export function Sidebar({ user }: { user: any }) {
       items: [
         ...(isAdmin ? [{ name: "Integrations", href: "/integrations", icon: Plug }] : []),
         ...(isAdmin ? [{ name: "Audit Logs", href: "/audit-logs", icon: ShieldAlert }] : []),
+        { name: "Telegram Account", href: "/telegram-account", icon: Smartphone },
         { name: "Settings", href: "/settings", icon: SlidersHorizontal },
         ...(isOwner ? [{ name: "Bot Configuration", href: "/config", icon: Settings, ownerOnly: true }] : []),
       ],

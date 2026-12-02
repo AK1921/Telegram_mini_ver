@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth-server";
 import prisma from "@/lib/prisma";
+import { validateWorkflowGraph } from "@/lib/telegram/workflow-engine";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth(req);
@@ -23,6 +24,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { name, triggerType, triggerKeyword, nodes, edges, isPublished } = body;
+
+    if (isPublished) {
+      const check = validateWorkflowGraph(nodes || []);
+      if (!check.valid) {
+        return NextResponse.json({ error: check.errors[0], validationErrors: check.errors }, { status: 400 });
+      }
+    }
 
     const flow = await prisma.chatbotFlow.create({
       data: {

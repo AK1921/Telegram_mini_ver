@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Header } from "@/components/layout/Header";
 import { usePortalUser } from "@/lib/client-session";
@@ -192,6 +193,8 @@ export default function ChatbotPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testingTg, setTestingTg] = useState(false);
+  const [activeBotMode, setActiveBotMode] = useState<"STANDARD" | "RESTAURANT" | "APPOINTMENT" | "RESEARCH">("STANDARD");
+  const [savingBotMode, setSavingBotMode] = useState(false);
   const [banner, setBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const normalizeNode = (n: any, idx: number): CanvasNode => ({
@@ -228,7 +231,7 @@ export default function ChatbotPage() {
     try {
       const res = await fetch("/api/chatbot");
       const data = await res.json();
-      const list = data.flows || [];
+      const list = (data.flows || []).filter((f: any) => f.triggerType !== "ACTIVE_BOT_MODE");
       setFlows(list);
       if (list.length > 0) {
         const target = selectId ? list.find((f: any) => f.id === selectId) || list[0] : list[0];
@@ -242,8 +245,44 @@ export default function ChatbotPage() {
   };
 
   useEffect(() => {
-    if (user) loadFlows();
+    if (user) {
+      loadFlows();
+      fetch("/api/chatbot/active-mode")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.mode) setActiveBotMode(d.mode);
+        })
+        .catch(() => {});
+    }
   }, [user]);
+
+  const handleSaveBotMode = async () => {
+    setSavingBotMode(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/chatbot/active-mode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: activeBotMode }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to activate bot mode");
+      const labels: Record<string, string> = {
+        STANDARD: "Standard Custom Flow Builder",
+        RESTAURANT: "Restaurant Menu, Cart & Online Pay Bot",
+        APPOINTMENT: "Appointment Booking Bot",
+        RESEARCH: "Research & Data Gathering Bot",
+      };
+      setBanner({
+        type: "success",
+        text: `Live Telegram Bot updated! Active mode: ${labels[activeBotMode] || activeBotMode}`,
+      });
+    } catch (err: any) {
+      setBanner({ type: "error", text: err.message || "Failed to save bot mode" });
+    } finally {
+      setSavingBotMode(false);
+    }
+  };
 
   const handleApplyTemplate = async (tpl: (typeof FLOW_TEMPLATES)[number]) => {
     setBanner(null);
@@ -373,7 +412,7 @@ export default function ChatbotPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       <Sidebar user={user} />
 
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
         <Header user={user} />
 
         <main className="flex-1 p-6 space-y-5 max-w-7xl mx-auto w-full">
@@ -389,6 +428,12 @@ export default function ChatbotPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/bot-studio"
+                className="px-4 py-2 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 hover:border-[#B26CFF] text-[#7c3aed] dark:text-[#B26CFF] rounded-xl text-xs font-semibold flex items-center gap-1.5"
+              >
+                Multi-Bot Studio (Restaurant, Booking, Research)
+              </Link>
               <button
                 type="button"
                 disabled={testingTg || !activeFlow}
@@ -422,6 +467,79 @@ export default function ChatbotPage() {
               <span>{banner.text}</span>
             </div>
           )}
+
+          {/* Existing Specialized Bots Section (Reflects on Live Telegram Bot when saved) */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Bot className="w-4 h-4 text-[#B26CFF]" />
+                  Existing Bots — Active Telegram Bot Mode
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Select a bot below and click <strong>Save &amp; Activate on Telegram</strong>. Your live Telegram bot will immediately respond with that bot&apos;s behavior.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingBotMode}
+                onClick={handleSaveBotMode}
+                className="px-4 py-2 rounded-xl bg-[#B26CFF] hover:bg-[#9b4dff] disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {savingBotMode ? "Activating..." : "Save & Activate on Telegram"}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {[
+                {
+                  id: "STANDARD",
+                  title: "Custom Canvas Flows",
+                  desc: "Use your published Trigger → Action flows below.",
+                },
+                {
+                  id: "RESTAURANT",
+                  title: "🍽️ Restaurant Order Bot",
+                  desc: "Shows menu & prices, multi-dish cart & online checkout link.",
+                },
+                {
+                  id: "APPOINTMENT",
+                  title: "📅 Appointment Booking Bot",
+                  desc: "Lets subscribers pick service, date & time slot in Telegram.",
+                },
+                {
+                  id: "RESEARCH",
+                  title: "📊 Research & Data Bot",
+                  desc: "Asks structured questions & saves research summaries.",
+                },
+              ].map((b) => {
+                const selected = activeBotMode === b.id;
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setActiveBotMode(b.id as any)}
+                    className={`p-3 rounded-xl border text-left transition-all ${
+                      selected
+                        ? "border-[#B26CFF] bg-purple-50/70 dark:bg-purple-950/30 ring-1 ring-[#B26CFF]"
+                        : "border-slate-200 dark:border-slate-800 hover:border-slate-300"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">{b.title}</span>
+                      {selected && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#B26CFF] text-white">
+                          Selected
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-1">{b.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Left Nodes & Templates Panel */}

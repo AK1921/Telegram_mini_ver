@@ -1,5 +1,5 @@
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -13,6 +13,8 @@ model User {
   passwordHash   String
   name           String
   role           String        @default("AGENT") // OWNER, ADMIN, AGENT
+  phoneNumber    String?
+  telegramChatId String?
   organizationId String
   organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   conversations  Conversation[]
@@ -20,6 +22,8 @@ model User {
   notifications  Notification[]
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+
+  @@index([telegramChatId])
 }
 
 model Organization {
@@ -105,6 +109,8 @@ model Contact {
   channel           String                 @default("TELEGRAM") // TELEGRAM, WHATSAPP
   name              String
   email             String?
+  phoneVerified     Boolean                @default(false)
+  inviteToken       String?
   optInStatus       String                 @default("OPTED_IN") // OPTED_IN, OPTED_OUT, UNCONFIRMED
   optInTimestamp    DateTime?              @default(now())
   optOutTimestamp   DateTime?
@@ -361,5 +367,137 @@ model IntegrationApiKey {
   updatedAt      DateTime     @updatedAt
 
   @@index([organizationId])
+}
+
+model CallRecording {
+  id                String   @id @default(cuid())
+  organizationId    String
+  roomId            String
+  contactId         String?
+  contactName       String   @default("Telegram Subscriber")
+  mode              String   @default("AUDIO") // AUDIO, VIDEO
+  durationSeconds   Int      @default(0)
+  discussionSummary String   @default("")
+  filePath          String
+  mimeType          String   @default("video/webm")
+  fileSizeBytes     Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model TelegramOtp {
+  id        String    @id @default(cuid())
+  chatId    String
+  username  String?
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([chatId, expiresAt])
+}
+
+model PortalOrder {
+  id             String   @id @default(cuid())
+  organizationId String
+  contactId      String?
+  customerName   String   @default("Telegram Customer")
+  chatId         String?
+  itemsJson      String   @default("[]")
+  totalAmount    Float    @default(0)
+  currency       String   @default("INR")
+  paymentMethod  String   @default("UPI") // UPI, CARD, TELEGRAM_PAY, COD
+  paymentStatus  String   @default("PENDING") // PENDING, PAID, FAILED
+  orderStatus    String   @default("NEW") // NEW, CONFIRMED, PREPARING, COMPLETED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, createdAt])
+}
+
+model PortalAppointment {
+  id             String   @id @default(cuid())
+  organizationId String
+  contactId      String?
+  customerName   String   @default("Telegram Subscriber")
+  chatId         String?
+  serviceName    String
+  slotDate       String
+  slotTime       String
+  status         String   @default("CONFIRMED") // CONFIRMED, CANCELLED, COMPLETED
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model ResearchEntry {
+  id             String   @id @default(cuid())
+  organizationId String
+  contactId      String?
+  chatId         String?
+  topic          String
+  answersJson    String   @default("{}")
+  summary        String   @default("")
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model TelegramUserSession {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  organizationId   String
+  phoneNumber      String?
+  telegramUserId   String?
+  username         String?
+  firstName        String?
+  lastName         String?
+  sessionEncrypted String
+  authMethod       String   @default("PHONE") // PHONE, QR
+  status           String   @default("ACTIVE") // ACTIVE, DISCONNECTED
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([organizationId])
+}
+
+model CallSignal {
+  id          String   @id @default(cuid())
+  roomId      String
+  senderRole  String   // PORTAL, SUBSCRIBER
+  signalType  String   // OFFER, ANSWER, ICE, ACCEPT, REJECT, END
+  payloadJson String   @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@index([roomId, createdAt])
+}
+
+model SubscriberWorkflowState {
+  id             String   @id @default(cuid())
+  organizationId String
+  contactId      String
+  flowId         String
+  currentNodeId  String
+  variablesJson  String   @default("{}")
+  status         String   @default("ACTIVE") // ACTIVE, COMPLETED, CANCELLED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, contactId])
+}
+
+model WorkflowExecutionLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  contactId      String
+  flowId         String
+  nodeId         String
+  action         String
+  detailsJson    String   @default("{}")
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
 }
 

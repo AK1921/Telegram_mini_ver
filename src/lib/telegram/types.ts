@@ -76,6 +76,12 @@ export interface TelegramUpdate {
       width: number;
       height: number;
     }>;
+    contact?: {
+      phone_number: string;
+      first_name: string;
+      last_name?: string;
+      user_id?: number;
+    };
   };
   callback_query?: {
     id: string;

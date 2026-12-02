@@ -26,7 +26,9 @@ import {
   Smile,
   Pencil,
   Forward,
+  History,
 } from "lucide-react";
+import { CallRecordingsHistory } from "@/components/calls/CallRecordingsHistory";
 import { playNotificationSound, showBrowserNotification } from "@/lib/notifications/push-sound";
 
 const COUNTRY_PREFIXES = [
@@ -102,6 +104,21 @@ export default function ContactsPage() {
   const [editText, setEditText] = useState("");
   const [forwardMsg, setForwardMsg] = useState<any>(null);
   const [forwardTargetId, setForwardTargetId] = useState("");
+  const [historyContact, setHistoryContact] = useState<any>(null);
+  const [editContact, setEditContact] = useState<any>(null);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editChatId, setEditChatId] = useState("");
+  const [editUsername, setEditUsername] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editStatus, setEditStatus] = useState("OPTED_IN");
+  const [editSaving, setEditSaving] = useState(false);
+  const [subOtpSent, setSubOtpSent] = useState(false);
+  const [subOtpKey, setSubOtpKey] = useState("");
+  const [subOtpCode, setSubOtpCode] = useState("");
+  const [subOtpInfo, setSubOtpInfo] = useState("");
+  const [subBotLink, setSubBotLink] = useState("");
+  const [subVerified, setSubVerified] = useState(false);
 
   const loadContacts = () => {
     setLoading(true);
@@ -195,6 +212,109 @@ export default function ContactsPage() {
     }
   };
 
+  const openEditModal = (c: any) => {
+    setEditContact(c);
+    setEditName(c.name || "");
+    setEditPhone(c.phoneNumber || "");
+    setEditChatId(c.telegramChatId || "");
+    setEditUsername(c.telegramUsername || "");
+    setEditEmail(c.email || "");
+    setEditStatus(c.optInStatus || "OPTED_IN");
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editContact || !editName.trim() || editSaving) return;
+    setEditSaving(true);
+    try {
+      const res = await fetch("/api/contacts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editContact.id,
+          name: editName.trim(),
+          phoneNumber: editPhone.trim(),
+          telegramChatId: editChatId.trim(),
+          telegramUsername: editUsername.trim(),
+          email: editEmail.trim(),
+          optInStatus: editStatus,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.contact) {
+        setContacts((prev) => prev.map((c) => (c.id === data.contact.id ? data.contact : c)));
+        if (chatContact?.id === data.contact.id) {
+          setChatContact(data.contact);
+        }
+        setEditContact(null);
+        setCallBanner(`Updated subscriber "${data.contact.name}".`);
+      } else {
+        setCallBanner(data.error || "Failed to update subscriber");
+      }
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const handleSendSubscriberOtp = async () => {
+    const fullPhone = phoneNumber.trim()
+      ? phoneNumber.trim().startsWith("+")
+        ? phoneNumber.trim()
+        : `${countryCode}${phoneNumber.replace(/\D/g, "")}`
+      : "";
+    if (!fullPhone) {
+      setSubOtpInfo("Enter a phone number first.");
+      return;
+    }
+    setSubOtpInfo("Sending OTP...");
+    const res = await fetch("/api/contacts/verify-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "send", phoneNumber: fullPhone, name }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setSubOtpInfo(data.error || "Failed to send OTP");
+      return;
+    }
+    setSubOtpSent(true);
+    setSubOtpKey(data.otpKey || "");
+    setSubBotLink(data.botLink || "");
+    setSubOtpInfo(
+      data.devCode
+        ? `${data.message} (Code: ${data.devCode})`
+        : data.message || "6-digit OTP sent to Telegram."
+    );
+  };
+
+  const handleVerifySubscriberOtp = async () => {
+    const fullPhone = phoneNumber.trim().startsWith("+")
+      ? phoneNumber.trim()
+      : `${countryCode}${phoneNumber.replace(/\D/g, "")}`;
+    const res = await fetch("/api/contacts/verify-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "verify",
+        phoneNumber: fullPhone,
+        otpKey: subOtpKey,
+        code: subOtpCode,
+        name,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.verified) {
+      setSubOtpInfo(data.error || "Invalid OTP");
+      return;
+    }
+    const sub = data.subscriber;
+    if (sub?.name) setName(sub.name);
+    if (sub?.telegramChatId) setTelegramChatId(sub.telegramChatId);
+    if (sub?.telegramUsername) setTelegramUsername(sub.telegramUsername);
+    setSubVerified(true);
+    setSubOtpInfo("Verified! Telegram account details auto-filled. Click Save to finish.");
+  };
+
   const handleCreateContact = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await fetch("/api/contacts", {
@@ -269,27 +389,37 @@ export default function ContactsPage() {
     return () => clearInterval(t);
   }, [chatContact?.id]);
 
-  const handleStartCall = async (mode: "VOICE" | "VIDEO") => {
-    if (!chatContact) return;
+  const handleStartCall = async (mode: "VOICE" | "VIDEO", targetContact?: any) => {
+    const target = targetContact || chatContact;
+    if (!target) return;
     setCallBanner("");
     setDrawerError("");
-    const roomId = `call-${chatContact.id.slice(-6)}-${Date.now().toString().slice(-4)}`;
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const roomId = `call-${target.id.slice(-6)}-${Date.now().toString().slice(-4)}`;
+    const envPublicUrl = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+    const origin = envPublicUrl.startsWith("https://")
+      ? envPublicUrl
+      : typeof window !== "undefined"
+      ? window.location.origin
+      : envPublicUrl;
+    const callUrl = `${origin}/call/${roomId}?mode=${mode}&name=${encodeURIComponent(target.name)}&contactId=${encodeURIComponent(target.id)}`;
+    const subscriberUrl = `${callUrl}&role=subscriber`;
     const isHttps = origin.startsWith("https://");
     const callText =
       mode === "VIDEO"
-        ? `📹 Incoming Video Call\nPlease answer from the portal.`
-        : `📞 Incoming Voice Call\nPlease answer from the portal.`;
+        ? `📹 Incoming Video Call\nJoin here: ${subscriberUrl}`
+        : `📞 Incoming Voice Call\nJoin here: ${subscriberUrl}`;
 
     const buttons = isHttps
-      ? [[{ text: mode === "VIDEO" ? "📹 Answer Video Call" : "📞 Answer Voice Call", url: `${origin}/call/${roomId}?mode=${mode}&name=${encodeURIComponent(chatContact.name)}` }]]
+      ? [[{ text: mode === "VIDEO" ? "📹 Answer Video Call" : "📞 Answer Voice Call", url: subscriberUrl }]]
+      : botUsername
+      ? [[{ text: mode === "VIDEO" ? "📹 Answer Video Call" : "📞 Answer Voice Call", url: `https://t.me/${botUsername}?start=call_${roomId}` }]]
       : undefined;
 
     const res = await fetch("/api/telegram/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contactId: chatContact.id,
+        contactId: target.id,
         type: buttons ? "INTERACTIVE" : "TEXT",
         text: callText,
         buttons,
@@ -297,7 +427,9 @@ export default function ContactsPage() {
     });
     const data = await res.json();
     if (!res.ok || !data.success) {
-      setDrawerError(data.sendResult?.errorReason || data.error || "Could not start call");
+      const errMsg = data.sendResult?.errorReason || data.error || "Could not start call";
+      setDrawerError(errMsg);
+      setCallBanner(errMsg);
       return;
     }
 
@@ -305,7 +437,7 @@ export default function ContactsPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contactId: chatContact.id,
+        contactId: target.id,
         direction: "OUTBOUND",
         durationSeconds: 0,
         status: "INITIATED",
@@ -313,7 +445,7 @@ export default function ContactsPage() {
       }),
     }).catch(() => { });
 
-    router.push(`/call/${roomId}?mode=${mode}&name=${encodeURIComponent(chatContact.name)}`);
+    router.push(`/call/${roomId}?mode=${mode}&name=${encodeURIComponent(target.name)}&contactId=${encodeURIComponent(target.id)}`);
   };
 
   const handleDrawerSend = async (e: React.FormEvent) => {
@@ -415,7 +547,7 @@ export default function ContactsPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       <Sidebar user={user} />
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-[var(--sidebar-w,240px)] flex flex-col min-w-0">
         <Header user={user} />
 
         <main className="flex-1 p-6 md:p-8 space-y-6 max-w-7xl mx-auto w-full">
@@ -594,6 +726,34 @@ export default function ContactsPage() {
                               <MessageSquare className="w-3 h-3" /> Chat
                             </button>
                             <button
+                              onClick={() => handleStartCall("VOICE", c)}
+                              title="Voice Call Subscriber"
+                              className="p-1.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-lg inline-flex items-center"
+                            >
+                              <Phone className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleStartCall("VIDEO", c)}
+                              title="Video Call Subscriber"
+                              className="p-1.5 text-[#7c3aed] dark:text-[#B26CFF] hover:bg-purple-50 dark:hover:bg-purple-950/40 rounded-lg inline-flex items-center"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setHistoryContact(c)}
+                              title="Call & Video Recording History"
+                              className="p-1.5 text-slate-500 hover:text-[#B26CFF] rounded-lg hover:bg-purple-50 dark:hover:bg-purple-950/40 inline-flex items-center"
+                            >
+                              <History className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => openEditModal(c)}
+                              title="Edit subscriber"
+                              className="p-1.5 text-slate-500 hover:text-[#B26CFF] rounded-lg hover:bg-purple-50 dark:hover:bg-purple-950/40 inline-flex items-center"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
                               onClick={() => handleDeleteSubscriber(c.id)}
                               title="Delete subscriber"
                               className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 inline-flex items-center"
@@ -651,6 +811,57 @@ export default function ContactsPage() {
                   placeholder="Person's Name"
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
                 />
+
+                {/* Phone OTP Verification & Auto-Fill Telegram Account */}
+                <div className="p-3 rounded-xl bg-purple-50/60 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-900 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-[#7c3aed] dark:text-[#B26CFF]">
+                      {subVerified ? "✅ Phone & Telegram Verified" : "Verify Phone via OTP & Auto-Fill"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSendSubscriberOtp}
+                      className="px-2.5 py-1 rounded-lg bg-[#B26CFF] hover:bg-[#9b4dff] text-white text-[11px] font-semibold"
+                    >
+                      {subOtpSent ? "Resend OTP" : "Send OTP"}
+                    </button>
+                  </div>
+
+                  {subOtpSent && !subVerified && (
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={subOtpCode}
+                        onChange={(e) => setSubOtpCode(e.target.value)}
+                        placeholder="6-digit OTP"
+                        maxLength={6}
+                        className="flex-1 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleVerifySubscriberOtp}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                      >
+                        Verify &amp; Fill
+                      </button>
+                    </div>
+                  )}
+
+                  {subOtpInfo && (
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300">{subOtpInfo}</p>
+                  )}
+
+                  {subBotLink && !subVerified && (
+                    <a
+                      href={subBotLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block text-[11px] font-semibold text-[#7c3aed] underline"
+                    >
+                      Open Telegram Bot to link this phone number →
+                    </a>
+                  )}
+                </div>
                 <input
                   type="text"
                   value={telegramChatId}
@@ -1015,6 +1226,137 @@ export default function ContactsPage() {
                   </button>
                 </div>
               </form>
+            </div>
+          )}
+          {editContact && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <form
+                onSubmit={handleSaveEdit}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="font-bold text-base flex items-center gap-2">
+                    <Pencil className="w-4 h-4 text-[#B26CFF]" /> Edit Subscriber
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setEditContact(null)}
+                    className="p-1 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">Phone Number</label>
+                    <input
+                      type="text"
+                      value={editPhone}
+                      onChange={(e) => setEditPhone(e.target.value)}
+                      className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Telegram Chat ID</label>
+                      <input
+                        type="text"
+                        value={editChatId}
+                        onChange={(e) => setEditChatId(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">@username</label>
+                      <input
+                        type="text"
+                        value={editUsername}
+                        onChange={(e) => setEditUsername(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Email (optional)</label>
+                      <input
+                        type="email"
+                        value={editEmail}
+                        onChange={(e) => setEditEmail(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">Opt-In Status</label>
+                      <select
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs"
+                      >
+                        <option value="OPTED_IN">OPTED_IN</option>
+                        <option value="UNCONFIRMED">UNCONFIRMED</option>
+                        <option value="OPTED_OUT">OPTED_OUT</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditContact(null)}
+                    className="px-4 py-2 text-xs font-semibold text-slate-500"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={editSaving}
+                    className="px-5 py-2 bg-[#B26CFF] hover:bg-[#9b4dff] disabled:opacity-60 text-white rounded-xl text-xs font-bold"
+                  >
+                    {editSaving ? "Saving..." : "Save Changes"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {historyContact && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-bold text-sm">
+                      Call &amp; Recording History — {historyContact.name}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      {historyContact.telegramChatId ? `Chat ID: ${historyContact.telegramChatId}` : historyContact.phoneNumber}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setHistoryContact(null)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <CallRecordingsHistory
+                  contactId={historyContact.id}
+                  contactName={historyContact.name}
+                />
+              </div>
             </div>
           )}
         </main>
