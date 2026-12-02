@@ -2,8 +2,8 @@ FROM node:20-alpine AS base
 
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml* ./
-RUN npm install -g pnpm && pnpm install --frozen-lockfile
+COPY package.json pnpm-lock.yaml* .npmrc* ./
+RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile
 
 COPY . .
 
