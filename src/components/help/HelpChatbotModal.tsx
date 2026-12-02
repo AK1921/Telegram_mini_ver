@@ -29,10 +29,6 @@ export function HelpChatbotModal() {
   const [credStatus, setCredStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [credSaving, setCredSaving] = useState(false);
 
-  if (pathname?.startsWith("/call/") || pathname?.startsWith("/checkout/") || pathname === "/inbox") {
-    return null;
-  }
-
   const [messages, setMessages] = useState<AssistantMsg[]>([
     {
       role: "assistant",
@@ -45,6 +41,10 @@ export function HelpChatbotModal() {
       ],
     },
   ]);
+
+  if (pathname?.startsWith("/call/") || pathname?.startsWith("/checkout/") || pathname === "/inbox") {
+    return null;
+  }
 
   const handleSend = async (questionText?: string) => {
     const q = questionText || input;
