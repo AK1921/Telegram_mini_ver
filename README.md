@@ -4,6 +4,14 @@ A full-stack, production-ready **Telegram Bot Management Portal** built with **N
 
 ---
 
+## Product Launch Video (42s)
+
+[![Watch Telegram Management Portal Launch Video](docs/demo/launch-poster.jpg)](https://github.com/AK1921/Telegram_mini_ver/raw/main/docs/demo/launch-video.mp4)
+
+> **[Watch Full Launch Video (MP4, 42s, 1080p)](https://github.com/AK1921/Telegram_mini_ver/raw/main/docs/demo/launch-video.mp4)** — Showcasing Unified Sign-In, Real-Time Dashboard, Shared Inbox (Desktop & Mobile), WebRTC Voice & Video Calls with Auto-Recording, Subscribers, Unlimited Broadcasts, Visual Chatbot Builder, 50 MB File Transfers, Integrations, Audit Logs, Settings, and Encrypted Bot Configuration.
+
+---
+
 ## Latest UI Overview
 
 ![Telegram Management Portal — Dashboard](docs/screenshots/dashboard.png)
